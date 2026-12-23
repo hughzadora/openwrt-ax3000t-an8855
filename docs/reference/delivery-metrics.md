@@ -3,7 +3,43 @@
 This record tracks substantive deliveries and maps Rill Standard outcomes to
 consumer-native mechanisms and exact evidence sources.
 
-## 2026-12-23 — full repository rebuild and clean-history replacement
+## 2026-12-23 — mainline-only build with TurboACC and MaoFan
+
+| Metric | Value |
+| --- | --- |
+| Elapsed time | ~20 min to validated candidate |
+| Accepted features | Retired the `openwrt-24.10` channel and patches; mainline-only `scripts/build-firmware`; TurboACC setup script in prepare; MaoFan feed and default theme; TurboACC, `luci-app-tailscale-community` and MaoFan package selections; USTC APK mirror configuration |
+| Retries | 0 same-cause repair attempts |
+| Rework | 0 |
+| Owner interventions | 0 (direct change request) |
+| Required checks | repository-check, format, links, mainline prepare-only, config assertions, 24.10 rejection |
+| Maintenance burden | Removed 2 retired patch files; added prepare-stage external setup and feed configuration |
+
+### Required versus passed checks
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| `./scripts/repository-check` | PASS | Required files, shell/Python syntax, executable bits, SHA-pinned Actions, tracked output, format and links |
+| `./scripts/check-format` | PASS | 28 tracked text files checked |
+| `./scripts/check-links` | PASS | 49 relative links resolve across 9 Markdown files |
+| `./scripts/build-firmware --channel main --prepare-only` | PASS | Upstream `9f3157aa2ad5481de947bbfbba3e2eb065486a26`; TurboACC setup completed (kernel 6.12/6.18 patches selected); defconfig validated |
+| `./scripts/build-firmware --channel openwrt-24.10 --prepare-only` | PASS (expected rejection) | Exit 1: `--channel must be 'main' (OpenWrt mainline only)` |
+| Config assertions | PASS | `CONFIG_IMAGEOPT=y`, `CONFIG_VERSIONOPT=y`, `CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/snapshots"`, `CONFIG_PACKAGE_luci-app-turboacc=y`, `CONFIG_PACKAGE_luci-app-tailscale-community=y`, `CONFIG_PACKAGE_luci-theme-maofan=y`, `CONFIG_PACKAGE_luci-app-maofan=y`, `CONFIG_PACKAGE_maofan-data=y`, `CONFIG_PACKAGE_maofan-stun=y` |
+| Default theme injection | PASS | Prepared source contains first-boot `luci.main.mediaurlbase='/luci-static/maofan'` |
+| Repeated prepare | PASS | Second `--channel main --prepare-only` completed successfully |
+
+### Limitations
+
+- TurboACC setup and the MaoFan feed track upstream `main`; preparation requires
+  network access and is not fully frozen unless those upstream revisions are
+  pinned.
+- The configured USTC snapshots URL redirected to `downloads.openwrt.org` for
+  snapshot package files when checked on 2026-12-23; the URL remains configured
+  as requested.
+- Full firmware compilation and physical flash acceptance were not run; channel
+  preparation and repository gates are the verification boundary.
+
+## 2026-12-23 — full repository rebuild and clean-history replacement (historical)
 
 Owner decision (native structured choice): replace `main` with a fresh clean
 history; do not retain old objects (no fallback tag, no `v26.09` tag/Release,

@@ -1,7 +1,7 @@
 #!/bin/bash
 # ============================================================
 # Inject first-boot UCI defaults for the AX3000T-AN8855 build
-# Called by scripts/build-firmware during channel preparation.
+# Called by scripts/build-firmware during mainline preparation.
 # ============================================================
 
 set -euo pipefail
@@ -16,6 +16,7 @@ cat > "$UCIDEF_DIR/99-router-home-custom" <<'EOF'
 # First-boot defaults:
 #   1) LAN default IP 192.168.31.1 (Xiaomi convention)
 #   2) Wi-Fi enabled on 2.4G / 5G without encryption for initial access
+#   3) MaoFan registered as the default LuCI theme
 
 # --- LAN IP ---
 uci -q set network.lan.ipaddr='192.168.31.1'
@@ -40,6 +41,13 @@ for radio in radio0 radio1; do
     fi
 done
 uci -q commit wireless
+
+# --- Default LuCI theme (MaoFan) ---
+if [ -f /etc/config/luci ]; then
+    uci -q set luci.themes.Maofan='/luci-static/maofan'
+    uci -q set luci.main.mediaurlbase='/luci-static/maofan'
+    uci -q commit luci
+fi
 
 # Apply immediately.
 wifi reload 2>/dev/null

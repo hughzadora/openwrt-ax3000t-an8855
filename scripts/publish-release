@@ -3,10 +3,9 @@
 #
 # This is the supported release path now that automatic GitHub Actions
 # firmware builds are retired: firmware is compiled locally with
-# `scripts/build-firmware` for both channels, then published from here.
+# `scripts/build-firmware --channel main`, then published from here.
 #
 #   scripts/build-firmware --channel main
-#   scripts/build-firmware --channel openwrt-24.10
 #   scripts/publish-release                 # tag = current UTC month (vYY.MM)
 #   scripts/publish-release --tag v26.12    # explicit tag
 #   scripts/publish-release --dry-run       # verify inputs, publish nothing
@@ -36,7 +35,7 @@ done
 
 : "${TAG:=v$(date -u +%y.%m)}"
 
-CHANNELS="main openwrt-24.10"
+CHANNELS="main"
 STAGE="$ROOT/build/release-$TAG"
 
 command -v gh >/dev/null || { echo "error: gh CLI is required" >&2; exit 1; }
@@ -61,7 +60,7 @@ for ch in $CHANNELS; do
 
     factory=$(find "$out" -maxdepth 1 -name "$ch-*-initramfs-factory.ubi" -print -quit)
     sysupgrade=$(find "$out" -maxdepth 1 -name "$ch-*-squashfs-sysupgrade.bin" -print -quit)
-    clash=$(find "$out" -maxdepth 1 \( -name "$ch-*openclash*.apk" -o -name "$ch-*openclash*.ipk" \) -print -quit)
+    clash=$(find "$out" -maxdepth 1 -name "$ch-*openclash*.apk" -print -quit)
     manifest="$out/build-manifest.json"
 
     for f in "$factory" "$sysupgrade" "$clash" "$manifest"; do
@@ -77,8 +76,8 @@ for ch in $CHANNELS; do
     if [ -z "$REPO_SHA" ]; then
         REPO_SHA=$sha
     elif [ "$REPO_SHA" != "$sha" ]; then
-        echo "error: channels were built from different repository commits" >&2
-        echo "       $REPO_SHA vs $sha; rebuild both channels from one commit" >&2
+        echo "error: build outputs were built from different repository commits" >&2
+        echo "       $REPO_SHA vs $sha; rebuild from one commit" >&2
         exit 1
     fi
 
@@ -105,7 +104,7 @@ fi
 NOTES=$(mktemp)
 trap 'rm -f "$NOTES"' EXIT
 {
-    echo "## $TAG — dual-channel firmware"
+    echo "## $TAG — OpenWrt mainline firmware"
     echo
     echo "Built locally with \`scripts/build-firmware\` and published from the"
     echo "maintainer workstation. **Built does not mean physically accepted**:"

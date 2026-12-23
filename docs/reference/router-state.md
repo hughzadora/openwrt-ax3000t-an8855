@@ -54,14 +54,14 @@ configuration source.
 
 ## 4. Captured files
 
-- `patches/main/`, `patches/24.10/`: per-channel device definition, upgrade
-  path and network board rule patches;
+- `patches/main/`: mainline device definition, upgrade path and network board
+  rule patches;
 - `patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts`: AN8855
   single-UBI DTS;
 - `scripts/build-firmware`: repository-native build entrypoint (resolve
   upstream, apply patches, compile, validate, archive);
-- `patches/VERIFIED_COMMIT`: verified static upstream baseline for the `main`
-  channel.
+- `patches/VERIFIED_COMMIT`: verified static upstream baseline for the
+  mainline channel.
 
 ## 5. Upgrade principles
 

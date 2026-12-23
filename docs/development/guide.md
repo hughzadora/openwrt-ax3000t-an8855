@@ -32,18 +32,12 @@ Authoritative owners for the facts this guide does not own:
 # Debian/Ubuntu
 sudo apt update && sudo apt install -y \
     build-essential clang flex bison g++ gawk gcc-multilib g++-multilib \
-    gettext git libncurses-dev libssl-dev python3-setuptools \
-    rsync swig unzip zlib1g-dev file wget ccache ruby
+    gettext git libncurses-dev libssl-dev python3 python3-setuptools \
+    curl rsync swig unzip zlib1g-dev file wget ccache
 
 # Arch Linux
-sudo pacman -S --needed base-devel gcc git ncurses openssl python3 rsync swig unzip zlib ccache ruby ruby-erb
+sudo pacman -S --needed base-devel gcc git ncurses openssl python3 curl rsync swig unzip zlib ccache
 ```
-
-The `openwrt-24.10` channel also builds a **host Ruby** (3.3.x) whose
-`encdb.h` step requires the `erb` standard library. Debian/Ubuntu's `ruby`
-package includes it; Arch Linux splits it into `ruby-erb`. The host Ruby
-build uses whichever `ruby` is first in `PATH`, so a host Ruby that ships
-without `erb` fails late in the build with `cannot load such file -- erb`.
 
 ### Build Performance
 
@@ -57,18 +51,19 @@ without `erb` fails late in the build with `cannot load such file -- erb`.
 
 ### What `scripts/build-firmware` Does
 
-Single repository-native build entrypoint (`--channel main` or
-`--channel openwrt-24.10`):
+Single repository-native build entrypoint (`--channel main` only):
 
 ```bash
-# Resolve the upstream channel to an exact SHA (main defaults to the
-# static recovery lock in patches/VERIFIED_COMMIT; --upstream-sha
-# overrides explicitly), clone, copy the shared DTS, dry-run then apply
-# patches/<channel>/, verify the target entries, update/install feeds,
-# seed the config, inject first-boot defaults...
+# Resolve the mainline upstream to an exact SHA (defaults to the static
+# recovery lock in patches/VERIFIED_COMMIT; --upstream-sha overrides
+# explicitly), clone, copy the shared DTS, dry-run then apply
+# patches/main/, verify the target entries, update/install feeds (including
+# OpenClash and MaoFan), run the TurboACC setup script, seed the config
+# (TurboACC, tailscale-community, MaoFan, USTC APK mirror), and inject
+# first-boot defaults (including MaoFan as the default theme)...
 ./scripts/build-firmware --channel main --prepare-only
 
-# ...then compile, validate images + size gate, collect channel-prefixed
+# ...then compile, validate images + size gate, collect main-prefixed
 # assets and write build-manifest.json.
 ./scripts/build-firmware --channel main
 ```
@@ -77,6 +72,7 @@ Upstream source/build trees live under `build/` (ignored state).
 
 ```bash
 # Stage 1 (conceptual): resolve upstream SHA, prepare source/feeds/config
+#   (including TurboACC setup and the MaoFan feed)
 # Stage 2: compile firmware + OpenClash package
 # Stage 3: validate images, enforce the 26 MiB initramfs gate
 # Stage 4: record build-manifest.json (repo SHA, upstream SHA, artifacts)
@@ -86,8 +82,7 @@ Upstream source/build trees live under `build/` (ignored state).
 
 | File | Purpose |
 |------|---------|
-| `patches/main/0001-add-an8855-target.patch` | Adds `Device/xiaomi_mi-router-ax3000t-an8855` to `filogic.mk`; sets `CI_UBIPART="ubi"` in `platform.sh`; adds AN8855 LAN/WAN/MAC rules in `02_network` (main channel) |
-| `patches/24.10/0001-add-an8855-target.patch` | Same target adapted for 24.10 (its `platform.sh` single-UBI group differs) |
+| `patches/main/0001-add-an8855-target.patch` | Adds `Device/xiaomi_mi-router-ax3000t-an8855` to `filogic.mk`; sets `CI_UBIPART="ubi"` in `platform.sh`; adds AN8855 LAN/WAN/MAC rules in `02_network` (mainline) |
 | `patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts` | Shared single UBI partition: `partition@600000 { label="ubi"; reg=<0x600000 0x7000000> }` (112MB @ 0x600000) |
 | `patches/README.md` | Module ownership: why each delta is still required downstream |
 | `patches/VERIFIED_COMMIT` | Static recovery lock for the main channel (intentional updates only; builds never mutate it) |
@@ -99,8 +94,8 @@ Pre-selected in `defconfig` to fit the 26 MiB initramfs FIT limit:
 | Category | Modules |
 |----------|---------|
 | Memory | `kmod-zram`, `zram-swap` |
-| Firewall/NAT | `kmod-ipt-core`, `kmod-nft-*`, `kmod-nf-nathelper` |
-| Tunnels | `kmod-wireguard`, `kmod-tun`, `kmod-veth`, `kmod-tcp-bbr` |
+| Firewall/NAT | `kmod-ipt-core`, `kmod-nft-*`, `kmod-nft-offload`, `kmod-nf-nathelper` |
+| Tunnels | `kmod-wireguard`, `kmod-tun`, `kmod-veth`, `kmod-tcp-bbr` (also used by TurboACC BBR) |
 | QoS | `kmod-sched-cake`, `kmod-sched-fq-pie`, `tc-full` |
 | Filesystem | `kmod-fs-ext4` |
 | Diagnostics | `tcpdump`, `conntrack`, `ipset`, `ip-full`, `ip-bridge`, `iperf3`, `ethtool`, `mtr`, `nlbwmon` |
@@ -138,30 +133,29 @@ make menuconfig
 # Rebuild: make -j$(nproc) V=s
 ```
 
-### Switching to the OpenWrt 24.10 channel
+### Mainline build notes
 
-```bash
-./scripts/build-firmware --channel openwrt-24.10
-```
+Only OpenWrt `main` is built; the former `openwrt-24.10` channel is retired.
+`scripts/build-firmware` clones `main`, pins the `patches/VERIFIED_COMMIT`
+static recovery lock, applies `patches/main/`, installs feeds including
+OpenClash and MaoFan, runs the upstream TurboACC setup script, and seeds the
+TurboACC, `luci-app-tailscale-community`, MaoFan theme/dashboard and USTC APK
+mirror configuration. First-boot defaults activate MaoFan as the default
+theme.
 
-Upstream 24.10 provides the AN8855 switch driver but, like main, no
-single-UBI board target -- the adapted `patches/24.10/` delta applies
-there (see `patches/README.md`). The 24.10 channel reports a stable
-version string where main reports a snapshot.
-
-**Behavior difference**:
-- `main`: clones `main`, pins the `patches/VERIFIED_COMMIT` static recovery lock, applies `patches/main/`
-- `openwrt-24.10`: clones the `openwrt-24.10` branch at its floating HEAD (no static lock), applies the adapted `patches/24.10/`
-
-**SNAPSHOT vs stable**:
 - `main` builds always report `SNAPSHOT rXXXX` in LuCI / `/etc/openwrt_release`.
   That string comes from the upstream branch and is expected, not a flash failure.
-- Snapshot is the default because the AN8855 switch support and related Filogic
-  fixes are newest on `main`; the `openwrt-24.10` branch reports a stable version
-  string but carries an older kernel and package set.
+- Snapshot is the only supported channel because the AN8855 switch support and
+  related Filogic fixes are newest on `main`.
 - Snapshot caveat: the package feed tracks a rolling snapshot, so `apk update`
   results drift over time; keep the firmware and the separately built OpenClash
   APK from the same build.
+- TurboACC setup and the MaoFan feed are fetched from upstream `main` during
+  preparation; pin their upstream revisions if a fully frozen rebuild is
+  required.
+- The seed enables `CONFIG_IMAGEOPT` and `CONFIG_VERSIONOPT` so
+  `CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/snapshots"` is
+  embedded in the generated APK distfeeds.
 
 ### Custom Feed / Package
 
@@ -185,7 +179,6 @@ src-git custom https://github.com/user/repo.git
 | `GnuTLS recv error (-110)` | Direct GitHub connection failed | Use proxy; or `git config --global url."https://github.com/".insteadOf git://github.com/` |
 | `Patch failed! No file to patch` (kernel prepare) | An OpenWrt-internal make variable (`PATCH_DIR`, `FILES_DIR`, `KDIR`) is pre-defined in the environment | Unset it; never export names OpenWrt's Makefiles define |
 | `No more mirrors to give up` | Corrupted download in `dl/` | `rm dl/<bad-file>*` and retry |
-| `cannot load such file -- erb` during the host Ruby build (24.10) | Host Ruby lacks the `erb` stdlib | Install it (Debian/Ubuntu `ruby`, Arch `ruby-erb`) or put a Ruby that provides `erb` first in `PATH` |
 
 ### Runtime Issues (Post-Flash)
 
@@ -211,9 +204,8 @@ ls -lh bin/targets/mediatek/filogic/*initramfs-kernel.bin
 ### Before PR
 
 ```bash
-# 1. Validate the affected channel contracts (no compilation)
+# 1. Validate the mainline contract (no compilation)
 ./scripts/build-firmware --channel main --prepare-only
-./scripts/build-firmware --channel openwrt-24.10 --prepare-only
 
 # 2. Run the repository gates
 ./scripts/repository-check
@@ -227,13 +219,13 @@ Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`,
 `chore:`, `ci:`) with non-empty `Why:` and `How:` body sections:
 
 ```text
-fix(patches): keep the 24.10 libsepol shim host-only
+feat(build): install TurboACC during preparation
 
 Why:
-Host libsepol 3.5 fails on C23-default host compilers.
+The mainline image needs the TurboACC LuCI application and its kernel patches.
 
 How:
-Add -std=gnu17 only to the libsepol host flags and record the removal condition.
+Run the upstream TurboACC setup script in the source tree and select luci-app-turboacc in the config seed.
 ```
 
 Enable the native hook once per clone:
@@ -249,7 +241,7 @@ Release history lives in tags and GitHub Releases, not in a changelog file.
 
 ### PR Checklist
 
-- [ ] Affected channel contracts validated (`--prepare-only`)
+- [ ] Mainline build contract validated (`--prepare-only`)
 - [ ] Image size gate understood (initramfs FIT ≤ 26 MiB enforced in build)
 - [ ] Docs updated where a user-facing fact changed
 - [ ] No secrets or personal environment data in the diff
@@ -281,9 +273,8 @@ for s in scripts/*.sh scripts/build-firmware scripts/check-format \
   esac
 done
 
-# Channel contracts without compiling
+# Mainline contract without compiling
 ./scripts/build-firmware --channel main --prepare-only
-./scripts/build-firmware --channel openwrt-24.10 --prepare-only
 ```
 
 ### CI
