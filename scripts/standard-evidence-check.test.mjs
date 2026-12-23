@@ -97,11 +97,12 @@ test("acceptance runs from trusted review files without any token", () => {
     writeFileSync(path, JSON.stringify(value));
     return path;
   };
-  const run = (pull, reviews) => spawnSync("node", ["scripts/standard-acceptance.mjs", write("evidence.json", report()), "owner/repo", "7", head, "draft"], {
+  const run = (pull, reviews, prereqs = [{ name: "gates", conclusion: "SUCCESS" }, { name: "commit-policy", conclusion: "SUCCESS" }], stage = "draft") => spawnSync("node", ["scripts/standard-acceptance.mjs", write("evidence.json", report()), "owner/repo", "7", head, stage], {
     encoding: "utf8",
     env: {
       PATH: process.env.PATH,
       GITHUB_TOKEN: "",
+      CI_PREREQUISITES_FILE: write("prereqs.json", prereqs),
       PULL_JSON: write("pull.json", pull),
       REVIEWS_JSON: write("reviews.json", reviews)
     }
@@ -110,10 +111,13 @@ test("acceptance runs from trusted review files without any token", () => {
   try {
     const passed = run({ head: { sha: head } }, [[review("reviewer")]]);
     assert.equal(passed.status, 0, passed.stderr);
-    assert.match(passed.stdout, /draft passed/);
+    assert.match(passed.stdout, /draft for .*accepted=false, pending=none/);
     const moved = run({ head: { sha: "d".repeat(40) } }, [[review("reviewer")]]);
     assert.notEqual(moved.status, 0);
     assert.match(moved.stderr, /head changed/);
+    const failedPrereq = run({ head: { sha: head } }, [[review("reviewer")]], [{ name: "gates", conclusion: "FAILURE" }], "acceptance");
+    assert.notEqual(failedPrereq.status, 0);
+    assert.match(failedPrereq.stderr, /Unverified or blocked: hosted-ci/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

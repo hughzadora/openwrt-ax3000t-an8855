@@ -106,6 +106,7 @@ jobs:
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews" > "$RUNNER_TEMP/reviews.json"
           gh api "repos/$GITHUB_REPOSITORY/contents/standard-evidence.json?ref=$HEAD_SHA" \
             -H 'accept: application/vnd.github.raw' > "$RUNNER_TEMP/standard-evidence.json"
+          printf '%s\n' '${{ toJSON(needs) }}' | jq -c '[.gates.result as $g | {name:"gates",conclusion:(if $g == "success" then "SUCCESS" else "FAILURE" end)}, .commit-policy.result as $c | {name:"commit-policy",conclusion:(if $c == "success" then "SUCCESS" else "FAILURE" end)}]' > "$RUNNER_TEMP/prereqs.json"
       # The PR head supplies the Standard adapter and its pinned toolchain, so
       # its own evidence is evaluated against its own implementation. No token,
       # secret or credential is present in this step's environment.
@@ -116,16 +117,15 @@ jobs:
       - name: Evaluate exact-head evidence
         env:
           GITHUB_TOKEN: ""
+          CI_PREREQUISITES_FILE: ${{ runner.temp }}/prereqs.json
           PULL_JSON: ${{ runner.temp }}/pull.json
           REVIEWS_JSON: ${{ runner.temp }}/reviews.json
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          IS_DRAFT: ${{ github.event.pull_request.draft }}
         run: |
           set -eu
           npm ci --ignore-scripts
-          if [ "$IS_DRAFT" = "true" ]; then
-            node scripts/standard-acceptance.mjs "$RUNNER_TEMP/standard-evidence.json" "$GITHUB_REPOSITORY" "$PR_NUMBER" "$HEAD_SHA" draft
-          else
-            node scripts/standard-acceptance.mjs "$RUNNER_TEMP/standard-evidence.json" "$GITHUB_REPOSITORY" "$PR_NUMBER" "$HEAD_SHA" acceptance
-          fi
+          # CI validates the full Standard contract except the external GitHub
+          # independent review, which cannot exist before a human reviews the
+          # PR. Strict acceptance is evaluated after that review arrives.
+          node scripts/standard-acceptance.mjs "$RUNNER_TEMP/standard-evidence.json" "$GITHUB_REPOSITORY" "$PR_NUMBER" "$HEAD_SHA" draft

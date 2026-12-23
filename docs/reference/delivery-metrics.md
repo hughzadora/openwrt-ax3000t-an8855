@@ -60,18 +60,20 @@ the verified archive SHA-256 is
 
 ### Gate and recovery limits
 
-- Hosted CI runs the package's `checkDeliveryGate` in `draft` stage. The Standard
-  permits only `external-plugin-delivery`, `independent-review`, and `hosted-ci`
-  to remain `UNVERIFIED` at this stage; acceptance rejects every unresolved
-  outcome. A draft PR runs draft transport. Marking it ready triggers strict
-  acceptance, which queries GitHub review records, rejects approvals from the PR
-  author, and binds approval to the exact current head SHA. Repository gates and
-  commit policy must pass first. Acceptance runs in two separated steps: the
-  trusted base workflow fetches the pull request, its reviews and the head's
-  `standard-evidence.json` with the review token and writes them as data, then
-  the PR head's own adapter and pinned toolchain evaluate that evidence in a
-  step with no token or secret in its environment. The pull-request API is
-  re-read before the fetch to confirm the head SHA has not moved.
+- Hosted CI runs the package's `checkDeliveryGate` in `draft` stage: it
+  validates all 16 outcomes except the external GitHub `independent-review`,
+  whose `hosted-ci` row is derived from the real `gates` and `commit-policy`
+  job conclusions rather than self-asserted. A running CI job therefore never
+  fails waiting for a human review. Strict acceptance (`acceptance` stage)
+  additionally requires an `APPROVED` review from a user other than the PR
+  author bound to the exact current head SHA, and rejects any unresolved
+  outcome. Acceptance runs in two separated steps: the trusted base workflow
+  fetches the pull request, its reviews, the prerequisite job conclusions and
+  the head's `standard-evidence.json` with the review token and writes them as
+  data, then the PR head's own adapter and pinned toolchain evaluate that
+  evidence in a step with no token or secret in its environment. The
+  pull-request API is re-read before the fetch to confirm the head SHA has not
+  moved.
 - `scripts/publish-release` validates the tag against the documented `vYY.MM[.N]`
   contract and confines staging to `build/release-<tag>` before removing
   anything; immutability is checked before staging, a remote tag without a

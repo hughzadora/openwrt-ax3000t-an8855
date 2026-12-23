@@ -46,7 +46,28 @@ try {
   const report = JSON.parse(await readFile(file, "utf8"));
   assertCompleteOutcomes(report);
   report.candidate = headSha;
-  report.outcomes["hosted-ci"] = { status: "PASS", implementation: "Required CI jobs completed successfully", verification: `Repository gates and commit policy passed as prerequisites for this acceptance job on ${headSha}`, evidence: [headSha] };
+  // `hosted-ci` is established by the real prerequisite jobs in ci.yml, not
+  // self-asserted by the acceptance step. The caller passes their conclusions
+  // as JSON; any non-success conclusion stays UNVERIFIED and fails closed.
+  const prereqRaw = process.env.CI_PREREQUISITES_JSON;
+  const prereqFile = process.env.CI_PREREQUISITES_FILE;
+  let prereqJobs = [];
+  const prereqInput = prereqRaw ?? (prereqFile ? await readFile(prereqFile, "utf8") : "");
+  if (prereqInput) {
+    const parsed = JSON.parse(prereqInput);
+    if (!Array.isArray(parsed)) throw new Error("CI prerequisites payload is not an array");
+    prereqJobs = parsed;
+  }
+  const ciPassed = prereqJobs.length > 0
+    && prereqJobs.every((job) => job && job.name && job.conclusion === "SUCCESS");
+  report.outcomes["hosted-ci"] = {
+    status: ciPassed ? "PASS" : "UNVERIFIED",
+    implementation: "Required CI jobs completed successfully on the exact head SHA",
+    verification: ciPassed
+      ? `Prerequisite jobs ${prereqJobs.map((job) => job.name).join(", ")} succeeded on ${headSha}`
+      : `Prerequisite CI jobs are not all successful on ${headSha}`,
+    evidence: [headSha, ...prereqJobs.map((job) => `ci:${job.name}:${job.conclusion}`)]
+  };
   const reviewed = hasExactHeadReviewRecord(reviews, pull.user?.login, headSha);
   report.outcomes["independent-review"] = {
     status: reviewed ? "PASS" : "UNVERIFIED",
@@ -57,10 +78,13 @@ try {
   const rows = Object.values(report.outcomes);
   const skipped = rows.filter((row) => row.status !== "PASS").length;
   report.contract.metrics.qualityChecks = { required: rows.length, passed: rows.length - skipped, failed: 0, skipped };
-  if (stage === "acceptance" && !reviewed) throw new Error("Strict acceptance requires an independent review record for the exact head");
   const gateStage = stage === "draft" ? "draft" : "acceptance";
   const result = checkDeliveryGate(report, requiredOutcomes, gateStage);
-  console.log(`Rill Standard ${gateStage} passed for ${headSha}: ${result.accepted}`);
+  console.log(`Rill Standard ${gateStage} for ${headSha}: accepted=${result.accepted}, pending=${result.pending.join(", ") || "none"}`);
+  if (stage !== "draft" && !result.accepted) {
+    console.error(`Rill Standard acceptance pending: ${result.pending.join(", ")}`);
+    process.exitCode = 1;
+  }
 } catch (error) {
   console.error(`Rill Standard acceptance failed: ${error.message}`);
   process.exitCode = 1;
