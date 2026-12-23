@@ -1,0 +1,69 @@
+name: CI
+
+# One control branch (`main`), two upstream source channels (OpenWrt `main` +
+# `openwrt-24.10`) selected explicitly -- never parallel long-lived repository
+# branches.
+#
+# Firmware compilation does not run here. Automatic Actions firmware builds
+# are retired: the debug cycle was too long for the maintainer's workflow.
+# Firmware is built locally with `scripts/build-firmware` and published with
+# `scripts/publish-release`. CI keeps only the cheap project-native gates,
+# which finish in seconds on every PR and push.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    name: Repository gates (cheap)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Project-native validation
+        run: ./scripts/repository-check
+      - name: Patch ledger consistency
+        run: |
+          set -eu
+          [ -f patches/README.md ]
+          [ -f patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts ]
+          [ -f patches/main/0001-add-an8855-target.patch ]
+          [ -f patches/24.10/0001-add-an8855-target.patch ]
+          [ -f patches/VERIFIED_COMMIT ]
+      - name: Entrypoint contract
+        run: ./scripts/build-firmware --help | grep -q -- '--prepare-only'
+
+  commit-policy:
+    name: Commit policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate commit messages
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags origin "$BASE_REF"
+            ./scripts/commit-policy-check "FETCH_HEAD..HEAD"
+          elif [ -n "$BEFORE_SHA" ] \
+            && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] \
+            && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null \
+            && git merge-base --is-ancestor "$BEFORE_SHA" HEAD; then
+            ./scripts/commit-policy-check "$BEFORE_SHA..HEAD"
+          else
+            ./scripts/commit-policy-check HEAD
+          fi
