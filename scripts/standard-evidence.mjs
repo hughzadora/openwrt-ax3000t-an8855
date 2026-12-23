@@ -12,6 +12,7 @@ export const requiredOutcomes = [
   "recovery-and-limitations",
   "rill-standard-toolchain",
   "external-plugin-delivery",
+  "core-toolchain",
   "independent-review",
   "hosted-ci"
 ];

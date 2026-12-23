@@ -39,7 +39,7 @@ npm ci
 ./scripts/repository-check
 ```
 
-`npm ci` installs `@rill/standard@0.1.40` and the commitlint CLI from the checked-in lockfile; firmware builds do not use Node dependencies.
+`npm ci` installs `@rill/standard@0.1.42` and the commitlint CLI from the checked-in lockfile; firmware builds do not use Node dependencies.
 
 It covers required files, shell syntax, SHA-pinned external Actions, tracked
 build output, formatting (`scripts/check-format`) and relative Markdown links

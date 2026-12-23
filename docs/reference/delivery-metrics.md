@@ -1,10 +1,10 @@
 # Delivery Metrics and Evidence
 
-This record covers rebuild 1.1. The consumer imports `@rill/standard@0.1.40`
+This record covers rebuild 1.1. The consumer imports `@rill/standard@0.1.42`
 from its immutable GitHub Release archive. `package-lock.json` pins the URL and
-npm integrity `sha512-8ctBoNWdjDulLS+sRTnSG/dJgcmFETpIfgZhD1G/69A794am8sd1pLCaz5No6T5xwtWXlG1e62Coqu1PeVVznw==`;
+npm integrity `sha512-miWPAX3/V8c7jYGRjHsWJs2osnaJ/1xwpsyu+4hvl+iwy14K7d2KG2M+0S5c7BLfrzqa4kLW72+4zKJHBR/UhA==`;
 the verified archive SHA-256 is
-`5a9f86878daacbb2998b831ccb0d2407c5a181d0e57c6c0be671478392f4bbac`.
+`50d7761db1cc243f2a4d9f8341fdf437a4d1c4b9e286b7088ff4e970caa7a790`.
 
 ## Current delivery
 
@@ -24,7 +24,7 @@ the verified archive SHA-256 is
 | --- | --- | --- |
 | `npm ci --ignore-scripts` | PASS | Reproduced dependencies from `package-lock.json`; 0 audit vulnerabilities |
 | `npm run test:standard` | PASS | 10 tests: draft exception, strict acceptance pass/fail, missing/extra outcomes, skipped/failed evidence, stale candidate, inconsistent totals, exact-head GitHub reviewer approval, latest-review state, token-free acceptance from trusted review files, and empty/comment-only commit message rejection |
-| `scripts/standard-evidence-check.mjs standard-evidence.json draft` | PASS with 2 pending external outcomes | Rill `checkDeliveryGate` accepted draft transport; `independent-review` and `hosted-ci` remain UNVERIFIED |
+| `scripts/standard-evidence-check.mjs standard-evidence.json draft` | PASS with 2 pending external outcomes | v0.1.42 `checkDeliveryGate` accepted draft transport for all 16 outcomes; `independent-review` and `hosted-ci` remain UNVERIFIED |
 | Rill acceptance logic tests | PASS | Valid complete evidence passes acceptance; missing/extra outcomes, failed/skipped evidence, stale candidate, missing/current reviewer approval and commitlint ignored-message bypasses are covered |
 | `./scripts/repository-check` | PASS | Required files, shell/JavaScript/Python syntax, executable bits, SHA-pinned Actions, tracked-output exclusion, format and links (latest code rerun; rerun once docs are fully staged) |
 | Rill Standard commit policy positive/negative | PASS | New candidate message accepted; invalid header and missing `Why:`/`How:` cases rejected by commitlint |
@@ -53,9 +53,10 @@ the verified archive SHA-256 is
 | Hook safety | Local deterministic commitlint hook | Hook source and positive commitlint invocation | PASS |
 | Build/release behavior | OpenWrt stable v25.12.7 build and release entrypoints; AN8855 single-UBI patch; pinned requested feeds | `scripts/build-firmware`; `scripts/publish-release`; `patches/stable/0001-add-an8855-target.patch` | PASS |
 | Recovery and limitations | Keep commit history; no fallback tag; no mandatory Issue reference | Owner decisions recorded above | PASS |
-| Rill Standard toolchain | Immutable `v0.1.40` release archive, npm SRI and verified SHA-256; exported APIs used directly | Lockfile; package config; gate adapter; integrity values above | PASS |
+| Rill Standard toolchain | Immutable `v0.1.42` release archive, npm SRI and verified SHA-256; exported APIs used directly | Lockfile; package config; gate adapter; integrity values above | PASS |
+| Core toolchain | `contract.coreToolchain` declares the canonical v0.1.42 common pins with no extra language profile; host deviations (`just` 1.40.0, `semgrep` 1.189.0, and uninstalled optional tools) are recorded here rather than claimed as installed | `standard-evidence.json`; `package-lock.json`; local host tool inventory | PASS |
 | Independent review | GitHub `APPROVED` review from a user other than the PR author, bound to the exact full head SHA | GitHub reviews API; checked by `scripts/standard-acceptance.mjs` | UNVERIFIED until exact-head approval exists |
-| Hosted CI | Repository gates and commit policy must pass as prerequisites to the acceptance job | `needs: [gates, commit-policy]`; the acceptance job runs the trusted base commit's scripts and reads only the PR head's evidence JSON | UNVERIFIED until the hosted jobs pass |
+| Hosted CI | Repository gates and commit policy must pass as prerequisites to the acceptance job | `needs: [gates, commit-policy]`; trusted workflow shell fetches pull request, reviews and evidence with the review token, then the PR head's adapter evaluates them from files with no token | UNVERIFIED until the hosted jobs pass |
 
 ### Gate and recovery limits
 

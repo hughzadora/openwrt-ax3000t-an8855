@@ -4,13 +4,15 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkDeliveryGate } from "@rill/standard";
+import { checkDeliveryGate, coreToolchainContract } from "@rill/standard";
 import { assertCandidate, assertCompleteOutcomes, hasExactHeadReviewRecord, requiredOutcomes } from "./standard-evidence.mjs";
 
 const outcome = (status = "PASS", evidence = ["evidence"]) => ({ status, implementation: "implemented", verification: "verified", evidence });
 const report = (overrides = {}) => {
   const outcomes = {
     ...Object.fromEntries(requiredOutcomes.map((key) => [key, outcome()])),
+    "external-plugin-delivery": outcome(),
+    "core-toolchain": outcome(),
     "independent-review": outcome("UNVERIFIED"),
     "hosted-ci": outcome("UNVERIFIED"),
     ...overrides
@@ -21,14 +23,15 @@ const report = (overrides = {}) => {
     candidate: "test-candidate",
     contract: {
       commitPolicy: { style: "conventional-commits", configPath: "commitlint.config.mjs", requiredBodySections: ["Why", "How"], hookEnforcement: "hook", hostedEnforcement: "CI" },
-      documentation: { readme: "README.md", repositoryIndex: "INDEX.md", authoritativeDocs: ["AGENTS.md"], tableOfContents: "required", formatChecks: ["format"], linkChecks: ["links"] },
+      coreToolchain: { profiles: [], pins: { ...coreToolchainContract.common } },
+      documentation: { readme: "README.md", repositoryIndex: "INDEX.md", authoritativeDocs: ["AGENTS.md"], aboutHeading: "About", acknowledgmentsHeading: "Acknowledgements", languageMirrors: [], tableOfContents: "required", formatChecks: ["format"], linkChecks: ["links"] },
       metrics: { startedAt: "2026-12-23T00:00:00Z", completedAt: null, elapsedMinutes: null, ownerInterventions: 1, retryCount: 0, reworkCount: 0, qualityChecks: { required: rows.length, passed: rows.length - skipped, failed: 0, skipped }, acceptedFeatures: 1, maintenanceBurden: "low" }
     },
     outcomes
   };
 };
 
-test("draft allows only the three external UNVERIFIED outcomes", () => {
+test("draft allows only the two external UNVERIFIED outcomes", () => {
   const input = report();
   assert.deepEqual(checkDeliveryGate(input, requiredOutcomes, "draft").pending.sort(), ["independent-review", "hosted-ci"].sort());
 });
@@ -39,7 +42,7 @@ test("acceptance rejects unresolved review and hosted CI", () => {
 });
 
 test("acceptance passes only when every outcome passes", () => {
-  const input = report({ "independent-review": outcome(), "hosted-ci": outcome() });
+  const input = report({ "external-plugin-delivery": outcome(), "independent-review": outcome(), "hosted-ci": outcome() });
   const result = checkDeliveryGate(input, requiredOutcomes, "acceptance");
   assert.equal(result.accepted, true);
   assert.deepEqual(result.pending, []);

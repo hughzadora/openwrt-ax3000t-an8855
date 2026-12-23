@@ -4,18 +4,36 @@
     "commitPolicy": {
       "style": "conventional-commits",
       "configPath": "commitlint.config.mjs",
-      "requiredBodySections": ["Why", "How"],
+      "requiredBodySections": [
+        "Why",
+        "How"
+      ],
       "hookEnforcement": ".githooks/commit-msg invokes @commitlint/cli using @rill/standard commitlintConfig",
       "hostedEnforcement": ".github/workflows/ci.yml runs scripts/commit-policy-check using @commitlint/cli"
     },
     "documentation": {
       "readme": "README.md",
       "repositoryIndex": "INDEX.md",
-      "authoritativeDocs": ["AGENTS.md", "docs/README.md", "docs/development/guide.md", "docs/operations/home-router.md", "docs/reference/router-state.md", "docs/reference/delivery-metrics.md", "patches/README.md", "scripts/README.md"],
+      "authoritativeDocs": [
+        "AGENTS.md",
+        "docs/README.md",
+        "docs/development/guide.md",
+        "docs/operations/home-router.md",
+        "docs/reference/router-state.md",
+        "docs/reference/delivery-metrics.md",
+        "patches/README.md",
+        "scripts/README.md"
+      ],
       "languageMirrors": [],
       "tableOfContents": "required",
-      "formatChecks": ["scripts/check-format"],
-      "linkChecks": ["scripts/check-links"]
+      "formatChecks": [
+        "scripts/check-format"
+      ],
+      "linkChecks": [
+        "scripts/check-links"
+      ],
+      "aboutHeading": "About",
+      "acknowledgmentsHeading": "Acknowledgements"
     },
     "metrics": {
       "startedAt": "2026-12-23T05:30:06Z",
@@ -24,26 +42,186 @@
       "ownerInterventions": 2,
       "retryCount": 0,
       "reworkCount": 2,
-      "qualityChecks": {"required": 15, "passed": 13, "failed": 0, "skipped": 2},
+      "qualityChecks": {
+        "required": 16,
+        "passed": 14,
+        "failed": 0,
+        "skipped": 2
+      },
       "acceptedFeatures": 12,
       "maintenanceBurden": "medium"
+    },
+    "coreToolchain": {
+      "profiles": [],
+      "pins": {
+        "bun": "1.5.0",
+        "just": "1.60.0",
+        "uv": "0.14.0",
+        "python": "3.15.3",
+        "lefthook": "2.3.3",
+        "@commitlint/cli": "21.3.0",
+        "@commitlint/config-conventional": "21.3.0",
+        "oxfmt": "0.84.0",
+        "editorconfig-checker": "4.1.0",
+        "gitleaks": "8.30.1",
+        "semgrep": "1.190.0",
+        "rumdl": "0.4.3",
+        "typos": "1.53.0"
+      }
     }
   },
   "outcomes": {
-    "owner-communication": {"status": "PASS", "implementation": "Native structured decisions and compact Chinese evidence reports", "verification": "Decisions and evidence are recorded in the delivery record", "evidence": ["docs/reference/delivery-metrics.md"]},
-    "environment-discovery": {"status": "PASS", "implementation": "Repository-native scripts, hooks, workflows and installed release package inspected", "verification": "Tool and execution paths inspected before migration", "evidence": ["scripts/README.md", ".github/workflows/ci.yml", ".githooks/commit-msg"]},
-    "presentation-contract": {"status": "PASS", "implementation": "README, docs portal, INDEX, format and link checks", "verification": "repository-check and check-links", "evidence": ["README.md", "INDEX.md", "docs/README.md", "scripts/repository-check"]},
-    "documentation-contract": {"status": "PASS", "implementation": "Authoritative documentation ownership and synchronized navigation", "verification": "repository-check and stale-reference review", "evidence": ["AGENTS.md", "README.md", "docs/README.md", "INDEX.md"]},
-    "format-and-link-checks": {"status": "PASS", "implementation": "Native format and relative-link scripts remain in repository-check", "verification": "repository-check", "evidence": ["scripts/check-format", "scripts/check-links"]},
-    "distributed-commit-policy": {"status": "PASS", "implementation": "Pinned @rill/standard commitlintConfig consumed by local Git hook and hosted CI", "verification": "commitlint positive and negative cases", "evidence": ["commitlint.config.mjs", ".githooks/commit-msg", "scripts/commit-policy-check"]},
-    "pr-body-contract": {"status": "PASS", "implementation": "PR body requires Summary and Validation, without mandatory Issue reference", "verification": "scripts/pull-request-check positive and negative cases", "evidence": ["scripts/pull-request-check", ".github/workflows/pull-request.yml"]},
-    "delivery-metrics": {"status": "PASS", "implementation": "Current delivery metrics and outcome evidence are recorded", "verification": "Delivery record reviewed against required fields", "evidence": ["docs/reference/delivery-metrics.md"]},
-    "hook-safety": {"status": "PASS", "implementation": "Commit hook delegates directly to local commitlint executable", "verification": "Allowed and rejected commit messages exercised", "evidence": [".githooks/commit-msg", "commitlint.config.mjs"]},
-    "build-release-preservation": {"status": "PASS", "implementation": "OpenWrt stable v25.12.7 build and release contracts with AN8855 single-UBI support", "verification": "Clean-tree stable build completed at repo a8348eb: kernel, images, OpenClash APK, manifest and checksums written; initramfs passes the 26 MiB gate. Physical flash acceptance remains outstanding", "evidence": ["scripts/build-firmware", "scripts/publish-release", "patches/stable/0001-add-an8855-target.patch", "patches/VERIFIED_COMMIT", "docs/reference/delivery-metrics.md"]},
-    "recovery-and-limitations": {"status": "PASS", "implementation": "Keep commit history; no fallback tag; no mandatory Issue reference", "verification": "Owner decision recorded", "evidence": ["docs/reference/delivery-metrics.md"]},
-    "rill-standard-toolchain": {"status": "PASS", "implementation": "Pinned immutable v0.1.40 release archive and lockfile integrity", "verification": "Release SHA-256 was verified against GitHub asset digest; lockfile pins version and SRI", "evidence": ["package.json", "package-lock.json", "docs/reference/delivery-metrics.md"]},
-    "external-plugin-delivery": {"status": "PASS", "implementation": "Pinned OpenWrt feeds and TurboACC setup are applied during stable preparation", "verification": "Stable prepare-only completed at v25.12.7 with all requested package symbols retained by make defconfig", "evidence": ["scripts/build-firmware", "patches/VERIFIED_COMMIT", "docs/reference/delivery-metrics.md"]},
-    "independent-review": {"status": "UNVERIFIED", "implementation": "GitHub approval from a reviewer other than the PR author, bound to the exact candidate SHA", "verification": "Awaiting a real exact-head GitHub approval", "evidence": ["scripts/standard-acceptance.mjs", "docs/reference/delivery-metrics.md"]},
-    "hosted-ci": {"status": "UNVERIFIED", "implementation": "GitHub Actions validates the exact pushed PR head", "verification": "Awaiting hosted run for final PR head", "evidence": [".github/workflows/ci.yml"]}
+    "owner-communication": {
+      "status": "PASS",
+      "implementation": "Native structured decisions and compact Chinese evidence reports",
+      "verification": "Decisions and evidence are recorded in the delivery record",
+      "evidence": [
+        "docs/reference/delivery-metrics.md"
+      ]
+    },
+    "environment-discovery": {
+      "status": "PASS",
+      "implementation": "Repository-native scripts, hooks, workflows and installed release package inspected",
+      "verification": "Tool and execution paths inspected before migration",
+      "evidence": [
+        "scripts/README.md",
+        ".github/workflows/ci.yml",
+        ".githooks/commit-msg"
+      ]
+    },
+    "presentation-contract": {
+      "status": "PASS",
+      "implementation": "README, docs portal, INDEX, format and link checks",
+      "verification": "repository-check and check-links",
+      "evidence": [
+        "README.md",
+        "INDEX.md",
+        "docs/README.md",
+        "scripts/repository-check"
+      ]
+    },
+    "documentation-contract": {
+      "status": "PASS",
+      "implementation": "Authoritative documentation ownership and synchronized navigation",
+      "verification": "repository-check and stale-reference review",
+      "evidence": [
+        "AGENTS.md",
+        "README.md",
+        "docs/README.md",
+        "INDEX.md"
+      ]
+    },
+    "format-and-link-checks": {
+      "status": "PASS",
+      "implementation": "Native format and relative-link scripts remain in repository-check",
+      "verification": "repository-check",
+      "evidence": [
+        "scripts/check-format",
+        "scripts/check-links"
+      ]
+    },
+    "distributed-commit-policy": {
+      "status": "PASS",
+      "implementation": "Pinned @rill/standard commitlintConfig consumed by local Git hook and hosted CI",
+      "verification": "commitlint positive and negative cases",
+      "evidence": [
+        "commitlint.config.mjs",
+        ".githooks/commit-msg",
+        "scripts/commit-policy-check"
+      ]
+    },
+    "pr-body-contract": {
+      "status": "PASS",
+      "implementation": "PR body requires Summary and Validation, without mandatory Issue reference",
+      "verification": "scripts/pull-request-check positive and negative cases",
+      "evidence": [
+        "scripts/pull-request-check",
+        ".github/workflows/pull-request.yml"
+      ]
+    },
+    "delivery-metrics": {
+      "status": "PASS",
+      "implementation": "Current delivery metrics and outcome evidence are recorded",
+      "verification": "Delivery record reviewed against required fields",
+      "evidence": [
+        "docs/reference/delivery-metrics.md"
+      ]
+    },
+    "hook-safety": {
+      "status": "PASS",
+      "implementation": "Commit hook delegates directly to local commitlint executable",
+      "verification": "Allowed and rejected commit messages exercised",
+      "evidence": [
+        ".githooks/commit-msg",
+        "commitlint.config.mjs"
+      ]
+    },
+    "build-release-preservation": {
+      "status": "PASS",
+      "implementation": "OpenWrt stable v25.12.7 build and release contracts with AN8855 single-UBI support",
+      "verification": "Clean-tree stable build completed at repo a8348eb: kernel, images, OpenClash APK, manifest and checksums written; initramfs passes the 26 MiB gate. Physical flash acceptance remains outstanding",
+      "evidence": [
+        "scripts/build-firmware",
+        "scripts/publish-release",
+        "patches/stable/0001-add-an8855-target.patch",
+        "patches/VERIFIED_COMMIT",
+        "docs/reference/delivery-metrics.md"
+      ]
+    },
+    "recovery-and-limitations": {
+      "status": "PASS",
+      "implementation": "Keep commit history; no fallback tag; no mandatory Issue reference",
+      "verification": "Owner decision recorded",
+      "evidence": [
+        "docs/reference/delivery-metrics.md"
+      ]
+    },
+    "rill-standard-toolchain": {
+      "status": "PASS",
+      "implementation": "Pinned immutable v0.1.42 release archive and lockfile integrity",
+      "verification": "Release SHA-256 was verified against GitHub asset digest; lockfile pins version and SRI",
+      "evidence": [
+        "package.json",
+        "package-lock.json",
+        "docs/reference/delivery-metrics.md"
+      ]
+    },
+    "external-plugin-delivery": {
+      "status": "PASS",
+      "implementation": "Pinned OpenWrt feeds and TurboACC setup are applied during stable preparation",
+      "verification": "Stable prepare-only completed at v25.12.7 with all requested package symbols retained by make defconfig",
+      "evidence": [
+        "scripts/build-firmware",
+        "patches/VERIFIED_COMMIT",
+        "docs/reference/delivery-metrics.md"
+      ]
+    },
+    "independent-review": {
+      "status": "UNVERIFIED",
+      "implementation": "GitHub approval from a reviewer other than the PR author, bound to the exact candidate SHA",
+      "verification": "Awaiting a real exact-head GitHub approval",
+      "evidence": [
+        "scripts/standard-acceptance.mjs",
+        "docs/reference/delivery-metrics.md"
+      ]
+    },
+    "hosted-ci": {
+      "status": "UNVERIFIED",
+      "implementation": "GitHub Actions validates the exact pushed PR head",
+      "verification": "Awaiting hosted run for final PR head",
+      "evidence": [
+        ".github/workflows/ci.yml"
+      ]
+    },
+    "core-toolchain": {
+      "status": "PASS",
+      "implementation": "Pinned @rill/standard v0.1.42 core-toolchain contract and integrity-verified release archive",
+      "verification": "checkDeliveryGate validates contract.coreToolchain against the canonical v0.1.42 pins; host deviations are recorded in docs/reference/delivery-metrics.md",
+      "evidence": [
+        "package.json",
+        "package-lock.json",
+        "docs/reference/delivery-metrics.md"
+      ]
+    }
   }
 }

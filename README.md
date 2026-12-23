@@ -13,7 +13,7 @@ limit.
 ## Table of Contents
 
 - [Compatibility warning](#compatibility-warning)
-- [What it builds](#what-it-builds)
+- [About](#about)
 - [Acknowledgements](#acknowledgements)
 - [Requirements](#requirements)
 - [Install and first build](#install-and-first-build)
@@ -36,7 +36,17 @@ boot into recovery or permanently damage the router. Verify the exact hardware
 and keep a recovery path before proceeding. See
 [router-state.md](docs/reference/router-state.md) for layout and upgrade rules.
 
-## What it builds
+## About
+
+This repository exists to produce reproducible OpenWrt stable firmware for one
+specific hardware variant: the Xiaomi Mi Router AX3000T with the AN8855 switch.
+It is maintained as a downstream build contract, not a fork of OpenWrt: upstream
+stable releases remain the baseline, and only the AN8855 single-UBI board
+support is kept as a local delta (see [patches/README.md](patches/README.md)).
+Real household/office network topology and live router state belong in the
+private Homelab repository, not here.
+
+## Acknowledgements
 
 One repository control branch (`main`) selects one upstream source channel:
 OpenWrt stable release `v25.12.7`, pinned to the peeled commit in
