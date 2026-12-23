@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
 """Check tracked text files for basic formatting invariants."""
-from __future__ import annotations
-
 import re
 import subprocess
 import sys

@@ -21,12 +21,6 @@ BODY=$1
   exit 1
 }
 
-if grep -Eiq '(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?)[[:space:]]+#[0-9]+' "$BODY"; then
-  printf 'ok: Pull Request references an Issue\n'
-else
-  fail_one 'Pull Request must reference an Issue (for example: Closes #123)'
-fi
-
 if grep -Eiq '^##[[:space:]]+Summary[[:space:]]*$' "$BODY"; then
   printf 'ok: Pull Request has a Summary section\n'
 else

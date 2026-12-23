@@ -1,7 +1,7 @@
 # patches
 
 Navigation: [Documentation portal](../docs/README.md) ·
-[README.md](../README.md)
+[README.md](../README.md) · [Repository index](../INDEX.md)
 
 ## Responsibility
 

@@ -4,6 +4,9 @@
 # Downloaded artifacts kept for local verification.
 firmware-*/
 
+# Node dependencies for the pinned repository governance tools.
+node_modules/
+
 # Agent harness local state.
 .pi/
 .claude/

@@ -7,10 +7,11 @@ Authoritative owners for the facts this guide does not own:
 
 - documentation portal and presentation contract:
   [docs/README.md](../README.md)
+- repository index: [INDEX.md](../../INDEX.md)
 - onboarding and flashing: [README.md](../../README.md)
 - runtime configuration patterns: [home-router.md](../operations/home-router.md)
 - device/firmware state and upgrade rules: [router-state.md](../reference/router-state.md)
-- delivery metrics and rebuild evidence:
+- delivery metrics and Standard evidence:
   [delivery-metrics.md](../reference/delivery-metrics.md)
 - downstream patch ownership: [patches/README.md](../../patches/README.md)
 - build/release entrypoints: [scripts/README.md](../../scripts/README.md)
@@ -258,20 +259,23 @@ Release history lives in tags and GitHub Releases, not in a changelog file.
 ./scripts/check-format
 ./scripts/check-links
 
-# Commit policy (positive check on an existing range)
-./scripts/commit-policy-check HEAD
+# Rill Standard evidence and commit policy
+npm ci
+npm run test:standard
+./scripts/standard-evidence-check.mjs standard-evidence.json draft
+./scripts/commit-policy-check main..HEAD
 
-# Entrypoint + script syntax
-bash -n scripts/build-firmware
-for s in scripts/*.sh scripts/build-firmware scripts/check-format \
-  scripts/check-links scripts/commit-msg-check scripts/commit-policy-check \
+# Shell and JavaScript syntax (keep runtime types separate)
+for s in scripts/*.sh scripts/build-firmware scripts/commit-policy-check \
   scripts/publish-release scripts/pull-request-check scripts/repository-check \
   .githooks/commit-msg; do
-  case "$s" in
-    scripts/check-format|scripts/check-links) python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$s" ;;
-    *) sh -n "$s" 2>/dev/null || bash -n "$s" ;;
-  esac
+  sh -n "$s" 2>/dev/null || bash -n "$s"
 done
+python3 -c 'import ast; ast.parse(open("scripts/check-format").read()); ast.parse(open("scripts/check-links").read())'
+node --check commitlint.config.mjs
+node --check scripts/standard-evidence-check.mjs
+node --check scripts/standard-acceptance.mjs
+node --check scripts/standard-evidence.mjs
 
 # Mainline contract without compiling
 ./scripts/build-firmware --channel main --prepare-only
@@ -289,11 +293,12 @@ too long. The workflows run on pull requests and pushes to `main`.
 
 - [Documentation portal](../README.md) — authoritative ownership and
   presentation contract
+- [Repository index](../../INDEX.md) — path responsibility map
 - [README.md](../../README.md) — onboarding, flashing, build/release commands
 - [home-router.md](../operations/home-router.md) — runtime configuration patterns
 - [router-state.md](../reference/router-state.md) — device/firmware state
 - [delivery-metrics.md](../reference/delivery-metrics.md) — delivery metrics and
-  rebuild evidence
+  Standard evidence
 - [patches/README.md](../../patches/README.md) — downstream patch ownership
 - [scripts/README.md](../../scripts/README.md) — build/release entrypoints
 - OpenWrt Build System: https://openwrt.org/docs/guide-developer/build-system/start

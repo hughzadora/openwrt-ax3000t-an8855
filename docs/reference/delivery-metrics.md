@@ -1,103 +1,73 @@
-# Delivery Metrics and Rebuild Evidence
+# Delivery Metrics and Evidence
 
-This record tracks substantive deliveries and maps Rill Standard outcomes to
-consumer-native mechanisms and exact evidence sources.
+This record covers rebuild 1.1. The consumer imports `@rill/standard@0.1.40`
+from its immutable GitHub Release archive. `package-lock.json` pins the URL and
+npm integrity `sha512-8ctBoNWdjDulLS+sRTnSG/dJgcmFETpIfgZhD1G/69A794am8sd1pLCaz5No6T5xwtWXlG1e62Coqu1PeVVznw==`;
+the verified archive SHA-256 is
+`5a9f86878daacbb2998b831ccb0d2407c5a181d0e57c6c0be671478392f4bbac`.
 
-## 2026-12-23 — mainline-only build with TurboACC and MaoFan
+## Current delivery
 
 | Metric | Value |
 | --- | --- |
-| Elapsed time | ~20 min to validated candidate |
-| Accepted features | Retired the `openwrt-24.10` channel and patches; mainline-only `scripts/build-firmware`; TurboACC setup script in prepare; MaoFan feed and default theme; TurboACC, `luci-app-tailscale-community` and MaoFan package selections; USTC APK mirror configuration |
-| Retries | 0 same-cause repair attempts |
-| Rework | 0 |
-| Owner interventions | 0 (direct change request) |
-| Required checks | repository-check, format, links, mainline prepare-only, config assertions, 24.10 rejection |
-| Maintenance burden | Removed 2 retired patch files; added prepare-stage external setup and feed configuration |
+| Elapsed time | Not measured |
+| Accepted features | README and root index contract; synchronized documentation portal; Rill Standard package pin and integrity; direct Standard commitlint configuration; hook and hosted commit policy migration; full outcome evidence file and draft/acceptance gate adapter; evidence-gate tests; removed mandatory PR Issue reference |
+| Retries | 0 repeated same-cause repair attempts |
+| Rework | 2 candidate refinements after review and Owner correction |
+| Owner interventions | 2 structured decisions/corrections: preserve commit history/no fallback/no Issue requirement; import the actual Rill toolchain and remove old policy implementation |
+| Required checks | npm lockfile install/audit, Standard gate tests, repository-check, commit policy positive/negative, PR contract positive/negative, exact-tree independent review, hosted CI |
+| Maintenance burden | Medium: one pinned Node governance dependency set, one Standard evidence adapter and tests, while firmware build dependencies remain separate |
 
-### Required versus passed checks
+### Checks observed for this candidate
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| `./scripts/repository-check` | PASS | Required files, shell/Python syntax, executable bits, SHA-pinned Actions, tracked output, format and links |
-| `./scripts/check-format` | PASS | 28 tracked text files checked |
-| `./scripts/check-links` | PASS | 49 relative links resolve across 9 Markdown files |
-| `./scripts/build-firmware --channel main --prepare-only` | PASS | Upstream `9f3157aa2ad5481de947bbfbba3e2eb065486a26`; TurboACC setup completed (kernel 6.12/6.18 patches selected); defconfig validated |
-| `./scripts/build-firmware --channel openwrt-24.10 --prepare-only` | PASS (expected rejection) | Exit 1: `--channel must be 'main' (OpenWrt mainline only)` |
-| Config assertions | PASS | `CONFIG_IMAGEOPT=y`, `CONFIG_VERSIONOPT=y`, `CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/snapshots"`, `CONFIG_PACKAGE_luci-app-turboacc=y`, `CONFIG_PACKAGE_luci-app-tailscale-community=y`, `CONFIG_PACKAGE_luci-theme-maofan=y`, `CONFIG_PACKAGE_luci-app-maofan=y`, `CONFIG_PACKAGE_maofan-data=y`, `CONFIG_PACKAGE_maofan-stun=y` |
-| Default theme injection | PASS | Prepared source contains first-boot `luci.main.mediaurlbase='/luci-static/maofan'` |
-| Repeated prepare | PASS | Second `--channel main --prepare-only` completed successfully |
+| `npm ci --ignore-scripts` | PASS | Reproduced dependencies from `package-lock.json`; 0 audit vulnerabilities |
+| `npm run test:standard` | PASS | 9 tests: draft exception, strict acceptance pass/fail, missing/extra outcomes, skipped/failed evidence, stale candidate, inconsistent totals, exact-head reviewer state, and ignored-message commitlint bypasses |
+| `scripts/standard-evidence-check.mjs standard-evidence.json draft` | PASS with 2 pending external outcomes | Rill `checkDeliveryGate` accepted draft transport; only `independent-review` and `hosted-ci` remain UNVERIFIED |
+| Rill acceptance logic tests | PASS | Valid complete evidence passes acceptance; missing/extra outcomes, failed/skipped evidence, stale candidate, missing/current reviewer approval and commitlint ignored-message bypasses are covered |
+| `./scripts/repository-check` | PASS | Required files, shell/JavaScript/Python syntax, executable bits, SHA-pinned Actions, tracked-output exclusion, format and links |
+| Rill Standard commit policy positive/negative | PASS | New candidate message accepted; invalid header and missing `Why:`/`How:` cases rejected by commitlint |
+| `scripts/pull-request-check` positive/negative | PASS | Valid Summary/Validation accepted; missing Validation rejected |
+| Mainline `--prepare-only` | UNVERIFIED in this candidate | This change does not alter firmware build behavior; not rerun |
+| Independent review | UNVERIFIED | Must review the final candidate tree after all edits |
+| Hosted CI | UNVERIFIED | Must run on the pushed draft PR head |
 
-### Limitations
+### Rill Standard outcome matrix
 
-- TurboACC setup and the MaoFan feed track upstream `main`; preparation requires
-  network access and is not fully frozen unless those upstream revisions are
-  pinned.
-- The configured USTC snapshots URL redirected to `downloads.openwrt.org` for
-  snapshot package files when checked on 2026-12-23; the URL remains configured
-  as requested.
-- Full firmware compilation and physical flash acceptance were not run; channel
-  preparation and repository gates are the verification boundary.
-
-## 2026-12-23 — full repository rebuild and clean-history replacement (historical)
-
-Owner decision (native structured choice): replace `main` with a fresh clean
-history; do not retain old objects (no fallback tag, no `v26.09` tag/Release,
-no new Issue).
-
-| Metric | Value |
-| --- | --- |
-| Elapsed time | ~40 min to reviewed candidate (start 2026-12-23 10:15 CST); landing recorded in the delivery report |
-| Accepted features | Rill Standard presentation contract (`README.md` + `docs/README.md`), format and link checks, Conventional Commits + `Why:`/`How:` policy with native Git hook and hosted CI, English-authoritative docs, delivery metrics record, preserved build/release/patch behavior; removed Dependabot version-update config to avoid policy-incompatible automated commits |
-| Retries | 0 same-cause repair attempts |
-| Rework | 3 (policy exemptions and format/link hardening; first review fixes; second review fixes) |
-| Owner interventions | 1 structured decision (rebuild scope + retention) |
-| Required checks | repository-check, format, links, commit policy, channel prepare-only (both channels), independent review, hosted CI |
-| Maintenance burden | 4 new scripts, 1 native hook, 2 new docs (446 new lines) |
-
-### Required versus passed checks
-
-| Check | Required | Result | Evidence |
+| Outcome | Consumer-native implementation | Evidence | Status |
 | --- | --- | --- | --- |
-| `./scripts/repository-check` | yes | PASS | Required files, shell/Python syntax, executable bits, SHA-pinned Actions (including list-form `uses:`), tracked output, format and links |
-| `./scripts/check-format` | yes | PASS | 30 tracked text files checked; negative CRLF, missing-final-newline, trailing-whitespace and missing-file tests fail as expected |
-| `./scripts/check-links` | yes | PASS | 49 relative links resolve across 9 Markdown files; negative missing-target and repository-escape tests fail as expected |
-| `./scripts/commit-msg-check` positive/negative | yes | PASS | Valid message passes; missing `Why:`, bad header, spoofed `Merge ` header and missing file fail |
-| `./scripts/commit-policy-check` | yes | PASS | Old non-compliant commit fails; candidate root commit passes; real merge commit is detected by parent count |
-| `./scripts/build-firmware --channel main --prepare-only` | yes | PASS | Static lock `9f3157aa2ad5481de947bbfbba3e2eb065486a26`; patches applied and defconfig validated |
-| `./scripts/build-firmware --channel openwrt-24.10 --prepare-only` | yes | PASS | Resolved `7591ac628475a6e0cd37601a8b6d12d335ff6818`; patches applied and defconfig validated |
-| Independent review of exact candidate tree | yes | PASS | Independent subagent review; findings fixed and re-review confirmed before commit |
-| Hosted CI on pushed `main` commit | yes | Post-push verification | GitHub Actions `CI` workflow (`gates` + `commit-policy`) on the pushed main commit; result recorded in the delivery report |
+| Owner communication and decisions | Native structured decisions and concise Chinese reports | Current delivery record | PASS |
+| Environment discovery | Repository scripts, workflow, hook and installed release inspected | `AGENTS.md`; `scripts/README.md` | PASS |
+| Presentation contract | README, documentation portal, source index, format and link checks | `README.md`; `INDEX.md`; `docs/README.md`; `repository-check` | PASS |
+| Documentation contract | Authoritative owners and synchronized navigation | `AGENTS.md`; README; docs portal; index | PASS |
+| Format and link checks | Native deterministic checks in repository validation and hosted CI | `scripts/check-format`; `scripts/check-links`; repository-check output | PASS |
+| Distributed commit policy | Pinned Rill config consumed by commitlint in hook and CI | `commitlint.config.mjs`; `.githooks/commit-msg`; `scripts/commit-policy-check` | PASS |
+| PR body contract | Summary and Validation headings; no mandatory Issue reference | `scripts/pull-request-check`; `.github/workflows/pull-request.yml` | PASS |
+| Delivery metrics | Required metrics and complete outcome map | This file; `standard-evidence.json` | PASS |
+| Hook safety | Local deterministic commitlint hook | Hook source and positive commitlint invocation | PASS |
+| Build/release behavior | Existing OpenWrt mainline and release entrypoints retained | `scripts/build-firmware`; `scripts/publish-release` | PASS |
+| Recovery and limitations | Keep commit history; no fallback tag; no mandatory Issue reference | Owner decisions recorded above | PASS |
+| Rill Standard toolchain | Immutable `v0.1.40` release archive, npm SRI and verified SHA-256; exported APIs used directly | Lockfile; package config; gate adapter; integrity values above | PASS |
+| Independent review | Independent review report recorded in the PR body with the exact full head SHA | Review result from a separate reviewer; checked by `scripts/standard-acceptance.mjs` | UNVERIFIED until exact-head review is recorded |
+| Hosted CI | Repository gates and commit policy must pass as prerequisites to the acceptance job | `needs: [gates, commit-policy]`; acceptance job evaluates the same PR head | UNVERIFIED until the hosted jobs pass |
 
-### Standard evidence matrix
+### Gate and recovery limits
 
-| Standard outcome | Required result | Consumer-native mechanism | Evidence source | Status |
-| --- | --- | --- | --- | --- |
-| Owner communication and decisions | Material scope/risk decision through native structured choice | Claude Code `AskUserQuestion`; compact Chinese report | This record and conversation decision | PASS |
-| Environment discovery | Inspect host tools, scripts, CI and hooks before choosing mechanisms | Tool inventory; `scripts/README.md`; workflows | This record | PASS |
-| Presentation contract | Canonical README + portal; authoritative docs; language contract; navigation; format/link checks | `README.md`; `docs/README.md`; `scripts/check-format`; `scripts/check-links` | `repository-check` output | PASS |
-| Documentation contract | Authoritative owners identified; README/portal synchronized; no stale issue or workflow references | `README.md`; `docs/README.md`; area READMEs | Link check; stale-reference search | PASS |
-| Format and link checks | Deterministic local and hosted checks | `scripts/check-format`; `scripts/check-links`; `scripts/repository-check`; `.github/workflows/ci.yml` | Local run; workflow configuration | PASS |
-| Distributed commit policy | Conventional Commits with non-empty `Why:` and `How:` | `.githooks/commit-msg`; `scripts/commit-msg-check`; `scripts/commit-policy-check`; CI commit-policy job | Hook tests; candidate commit check; workflow configuration | PASS |
-| Delivery metrics record | Time, features, retries, rework, interventions, checks, burden | This file | File content | PASS |
-| Hook safety | Narrow deterministic hook; allow/block/missing-dependency tested | `.githooks/commit-msg`; local tests | Hook test output | PASS |
-| Build/release behavior preserved | Both channels prepare cleanly; release path unchanged | `scripts/build-firmware --prepare-only`; `scripts/repository-check` | Prepare-only output | PASS |
-| Recovery and limitations | Destructive replacement explicitly authorized; no fallback retained per Owner decision | Owner structured decision; this record | This record | PASS |
-| Independent review | Review exact candidate tree before commit/landing | Independent subagent review | Re-review confirmation recorded in the delivery report | PASS |
-| Hosted CI gate configuration | Gates and commit-policy workflow defined and locally exercised | `.github/workflows/ci.yml`; local equivalents | Workflow file; local runs; post-push run in delivery report | PASS |
-
-### Limitations
-
-- The Owner explicitly declined a fallback tag and an owning Issue, so the
-  previous commit and `v26.09` Release are intentionally not recoverable after
-  deletion.
-- Force-pushing and deleting refs removes repository-visible references, but a
-  hosting provider may retain unreachable backend objects until its own
-  garbage collection; this rebuild cannot force that provider-side purge.
-- Hosted CI runs after the push; its run result is recorded in the delivery
-  report rather than inside this pre-push commit.
-- Firmware compilation and physical flash acceptance are out of scope for this
-  repository-only rebuild; channel preparation and repository gates are the
-  verification boundary.
-- Repository-level Dependabot security updates may still open PRs; automated
-  commits must be amended or squash-merged with a policy-compliant message.
+- Hosted CI runs the package's `checkDeliveryGate` in `draft` stage. The Standard
+  permits only `external-plugin-delivery`, `independent-review`, and `hosted-ci`
+  to remain `UNVERIFIED` at this stage; acceptance rejects every unresolved
+  outcome. A draft PR runs only the draft gate. Marking it ready or editing its
+  body triggers strict acceptance. The independent reviewer result is recorded
+  in the PR body as `<!-- independent-review: PASS <full-head-sha> -->`; a
+  different candidate SHA fails closed. Acceptance checks that the PR head has
+  not changed and requires repository gates and commit policy to pass first.
+- The preserved `main` baseline contains an older commit whose body violates
+  the imported Standard's 100-character body-line rule. The PR job validates
+  only commits introduced by the task branch; the baseline history remains
+  unchanged per Owner decision.
+- The package is a repository-governance dependency only. OpenWrt firmware
+  compilation does not use Node or npm.
+- TurboACC setup and MaoFan feed track upstream `main`; preparation requires
+  network access. Firmware compilation and physical flash acceptance are outside
+  the repository gate boundary.

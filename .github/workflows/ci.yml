@@ -11,6 +11,7 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
   push:
     branches: [main]
 
@@ -25,6 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 1
           persist-credentials: false
       - name: Project-native validation
@@ -52,14 +54,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Validate commit messages
+      - name: Validate commit messages with Rill Standard
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.base_ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref || github.base_ref }}
           BEFORE_SHA: ${{ github.event.before }}
         run: |
+          npm ci --ignore-scripts
+          npm run test:standard
+          ./scripts/standard-evidence-check.mjs standard-evidence.json draft
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git fetch --no-tags origin "$BASE_REF"
             ./scripts/commit-policy-check "FETCH_HEAD..HEAD"
@@ -70,4 +76,33 @@ jobs:
             ./scripts/commit-policy-check "$BEFORE_SHA..HEAD"
           else
             ./scripts/commit-policy-check HEAD
+          fi
+
+  standard-acceptance:
+    name: Rill Standard acceptance
+    if: github.event_name == 'pull_request'
+    needs: [gates, commit-policy]
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Evaluate exact-head evidence
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          npm ci --ignore-scripts
+          if [ "$IS_DRAFT" = "true" ]; then
+            ./scripts/standard-evidence-check.mjs standard-evidence.json draft "$HEAD_SHA"
+          else
+            node scripts/standard-acceptance.mjs standard-evidence.json "$GITHUB_REPOSITORY" "$PR_NUMBER" "$HEAD_SHA"
           fi

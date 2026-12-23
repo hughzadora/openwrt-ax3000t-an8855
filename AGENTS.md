@@ -17,6 +17,8 @@ It owns firmware build inputs, downstream AN8855 patches, build/release workflow
 
 Global Agent governance comes from Agent Charter. Workstation tooling comes from Workstations. Do not recreate either layer here.
 
+The pinned Rill Standard package and its consumer-native enforcement are recorded in [`standard-evidence.json`](standard-evidence.json); the public delivery evidence and limitations are in [`docs/reference/delivery-metrics.md`](docs/reference/delivery-metrics.md). Repository navigation starts at [`INDEX.md`](INDEX.md).
+
 ## Working rules
 
 - Inspect the relevant build script, patch ledger, workflows, and current upstream evidence before non-trivial changes.
@@ -30,11 +32,14 @@ Global Agent governance comes from Agent Charter. Workstation tooling comes from
 
 ## Validation
 
-Run the repository-native validation first:
+Install the pinned repository governance tools, then run the repository-native validation:
 
 ```sh
+npm ci
 ./scripts/repository-check
 ```
+
+`npm ci` installs `@rill/standard@0.1.40` and the commitlint CLI from the checked-in lockfile; firmware builds do not use Node dependencies.
 
 It covers required files, shell syntax, SHA-pinned external Actions, tracked
 build output, formatting (`scripts/check-format`) and relative Markdown links

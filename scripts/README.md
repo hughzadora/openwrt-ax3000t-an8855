@@ -1,7 +1,7 @@
 # scripts
 
 Navigation: [Documentation portal](../docs/README.md) ·
-[README.md](../README.md)
+[README.md](../README.md) · [Repository index](../INDEX.md)
 
 ## Responsibility
 
@@ -20,15 +20,17 @@ from here, so local execution and any future CI use the same contract.
 | `check-image-size.sh` | Enforces the 26 MiB initramfs FIT limit and prints the flashing manifest. Called by `build-firmware` with `STRICT=1`. |
 | `check-format` | Python 3.8+ check: tracked text files for CRLF, missing final newline, missing files and trailing whitespace (patch context lines excluded). |
 | `check-links` | Python 3.8+ check: relative Markdown links and anchors in tracked documentation, rejecting targets outside the repository. |
-| `commit-msg-check` | Validates one commit message against Conventional Commits plus non-empty `Why:` and `How:` sections. |
-| `commit-policy-check` | Validates all commit messages in a revision range using `commit-msg-check`; real merge commits are exempt. |
+| `commit-policy-check` | Validates all commit messages in a revision range with pinned `@commitlint/cli` and the directly imported Rill Standard configuration; real merge commits are exempt. |
+| `standard-evidence-check.mjs` | Validates the complete `standard-evidence.json` outcome list and candidate identity, then calls `@rill/standard` `checkDeliveryGate` in draft or acceptance stage. |
+| `standard-acceptance.mjs` | After repository gates pass, checks exact PR head and GitHub review state; runs draft transport while awaiting review and strict acceptance after current-head approval. |
 | `repository-check` | Combined project-native validation: required files, shell/Python syntax, executable bits, SHA-pinned external Actions (including list-form `uses:`), no tracked build output, format and link checks. |
-| `pull-request-check` | PR body contract: references an issue and has `## Summary` and `## Validation` sections. |
+| `pull-request-check` | PR body contract: requires `## Summary` and `## Validation` sections; no mandatory Issue reference. |
 
-The native Git hook `.githooks/commit-msg` delegates to `commit-msg-check`;
-enable it with `git config core.hooksPath .githooks`. The hosted
-`Commit policy` CI job runs `commit-policy-check` on the pushed or PR commit
-range.
+The native Git hook `.githooks/commit-msg` invokes the pinned `@commitlint/cli`
+with `commitlint.config.mjs`, which imports `commitlintConfig` from
+`@rill/standard`. Enable it with `git config core.hooksPath .githooks`. Hosted
+CI runs the same range policy and the draft `checkDeliveryGate`; strict
+acceptance is required before landing.
 
 ## Boundaries
 
@@ -42,7 +44,9 @@ range.
 - Do not hardcode personal environment values; the seed and first-boot
   defaults stay generic.
 - Presentation checks (`check-format`, `check-links`) and commit-policy checks
-  are enforced locally and in CI; do not weaken them to pass a change.
+  are enforced locally and in CI. Rill Standard's Conventional Commit rules
+  apply to new commits; preserved baseline commits are not rewritten, and PR CI
+  checks only the task branch's new commits.
 
 ## Maintenance
 
