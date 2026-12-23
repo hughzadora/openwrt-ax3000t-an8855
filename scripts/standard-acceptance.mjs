@@ -4,29 +4,43 @@ import { assertCompleteOutcomes, hasExactHeadReviewRecord, requiredOutcomes } fr
 
 const [file, repository, pullNumber, headSha, stage = "acceptance"] = process.argv.slice(2);
 const token = process.env.GITHUB_TOKEN;
-if (!file || !repository || !/^\d+$/.test(pullNumber ?? "") || !/^[0-9a-f]{40}$/i.test(headSha ?? "") || !["draft", "acceptance"].includes(stage) || !token) {
-  console.error("Usage: GITHUB_TOKEN=... node scripts/standard-acceptance.mjs EVIDENCE.json OWNER/REPO PR_NUMBER HEAD_SHA");
+const pullJson = process.env.PULL_JSON;
+const reviewsJson = process.env.REVIEWS_JSON;
+const fromFiles = Boolean(pullJson && reviewsJson);
+if (!file || !repository || !/^\d+$/.test(pullNumber ?? "") || !/^[0-9a-f]{40}$/i.test(headSha ?? "") || !["draft", "acceptance"].includes(stage) || (!token && !fromFiles)) {
+  console.error("Usage: PULL_JSON=... REVIEWS_JSON=... node scripts/standard-acceptance.mjs EVIDENCE.json OWNER/REPO PR_NUMBER HEAD_SHA [draft|acceptance]");
+  console.error("       GITHUB_TOKEN=... node scripts/standard-acceptance.mjs EVIDENCE.json OWNER/REPO PR_NUMBER HEAD_SHA [draft|acceptance]");
   process.exit(2);
 }
 
+// Reviews may come from trusted workflow shell fetches (no token reaches this
+// process) or from the API directly. `gh api --paginate --slurp` nests pages.
+function flatten(payload) {
+  if (!Array.isArray(payload)) throw new Error("review payload is not an array");
+  return payload.flatMap((page) => (Array.isArray(page) ? page : [page]));
+}
+
+async function api(path, headers) {
+  const response = await fetch(`https://api.github.com/repos/${repository}${path}`, { headers });
+  if (!response.ok) throw new Error(`GitHub API ${path} returned HTTP ${response.status}`);
+  return response.json();
+}
+
 try {
-  const pullResponse = await fetch(`https://api.github.com/repos/${repository}/pulls/${pullNumber}`, {
-    headers: { accept: "application/vnd.github+json", authorization: `Bearer ${token}`, "x-github-api-version": "2022-11-28" }
-  });
-  if (!pullResponse.ok) throw new Error(`GitHub pull request API returned HTTP ${pullResponse.status}`);
-  const pull = await pullResponse.json();
+  const headers = { accept: "application/vnd.github+json", authorization: `Bearer ${token}`, "x-github-api-version": "2022-11-28" };
+  const pull = fromFiles ? JSON.parse(await readFile(pullJson, "utf8")) : await api(`/pulls/${pullNumber}`, headers);
   if (pull.head?.sha?.toLowerCase() !== headSha.toLowerCase()) throw new Error("Pull request head changed during acceptance");
 
   const reviews = [];
-  for (let page = 1; ; page += 1) {
-    const reviewsResponse = await fetch(`https://api.github.com/repos/${repository}/pulls/${pullNumber}/reviews?per_page=100&page=${page}`, {
-      headers: { accept: "application/vnd.github+json", authorization: `Bearer ${token}`, "x-github-api-version": "2022-11-28" }
-    });
-    if (!reviewsResponse.ok) throw new Error(`GitHub pull request reviews API returned HTTP ${reviewsResponse.status}`);
-    const batch = await reviewsResponse.json();
-    if (!Array.isArray(batch)) throw new Error("GitHub pull request reviews API returned an invalid payload");
-    reviews.push(...batch);
-    if (batch.length < 100) break;
+  if (fromFiles) {
+    reviews.push(...flatten(JSON.parse(await readFile(reviewsJson, "utf8"))));
+  } else {
+    for (let page = 1; ; page += 1) {
+      const batch = await api(`/pulls/${pullNumber}/reviews?per_page=100&page=${page}`, headers);
+      if (!Array.isArray(batch)) throw new Error("GitHub pull request reviews API returned an invalid payload");
+      reviews.push(...batch);
+      if (batch.length < 100) break;
+    }
   }
 
   const report = JSON.parse(await readFile(file, "utf8"));

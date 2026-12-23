@@ -88,26 +88,42 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # The acceptance step holds a read token for the reviews API, so it runs
-      # the scripts of the trusted base commit, never of the PR head. The only
-      # PR-head input is the evidence JSON, fetched as data.
+      # Trusted fetches run first, from this workflow file: the review token
+      # only ever reaches shell code and `gh`, and its output is written as
+      # plain data. PR-authored code runs afterwards in a step with no token.
+      - name: Fetch PR, reviews and evidence for the exact head
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          case "$PR_NUMBER" in ''|*[!0-9]*) echo "error: no pull request number" >&2; exit 2 ;; esac
+          case "$HEAD_SHA" in ????????????????????????????????????????) : ;; *) echo "error: unexpected head SHA" >&2; exit 2 ;; esac
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .head.sha)" = "$HEAD_SHA" ] \
+            || { echo "error: pull request head moved during acceptance" >&2; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > "$RUNNER_TEMP/pull.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews" > "$RUNNER_TEMP/reviews.json"
+          gh api "repos/$GITHUB_REPOSITORY/contents/standard-evidence.json?ref=$HEAD_SHA" \
+            -H 'accept: application/vnd.github.raw' > "$RUNNER_TEMP/standard-evidence.json"
+      # The PR head supplies the Standard adapter and its pinned toolchain, so
+      # its own evidence is evaluated against its own implementation. No token,
+      # secret or credential is present in this step's environment.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - name: Evaluate exact-head evidence
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ""
+          PULL_JSON: ${{ runner.temp }}/pull.json
+          REVIEWS_JSON: ${{ runner.temp }}/reviews.json
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           IS_DRAFT: ${{ github.event.pull_request.draft }}
         run: |
           set -eu
-          case "$PR_NUMBER" in ''|*[!0-9]*) echo "error: no pull request number" >&2; exit 2 ;; esac
-          case "$HEAD_SHA" in ????????????????????????????????????????) : ;; *) echo "error: unexpected head SHA" >&2; exit 2 ;; esac
           npm ci --ignore-scripts
-          gh api "repos/$GITHUB_REPOSITORY/contents/standard-evidence.json?ref=$HEAD_SHA" \
-            -H 'accept: application/vnd.github.raw' > "$RUNNER_TEMP/standard-evidence.json"
           if [ "$IS_DRAFT" = "true" ]; then
             node scripts/standard-acceptance.mjs "$RUNNER_TEMP/standard-evidence.json" "$GITHUB_REPOSITORY" "$PR_NUMBER" "$HEAD_SHA" draft
           else

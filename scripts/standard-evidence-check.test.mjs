@@ -86,6 +86,36 @@ test("independent review must be a GitHub approval from another user on exact SH
   assert.equal(hasExactHeadReviewRecord([], "author", head), false);
 });
 
+test("acceptance runs from trusted review files without any token", () => {
+  const directory = mkdtempSync(join(tmpdir(), "rill-acceptance-"));
+  const head = "c".repeat(40);
+  const write = (name, value) => {
+    const path = join(directory, name);
+    writeFileSync(path, JSON.stringify(value));
+    return path;
+  };
+  const run = (pull, reviews) => spawnSync("node", ["scripts/standard-acceptance.mjs", write("evidence.json", report()), "owner/repo", "7", head, "draft"], {
+    encoding: "utf8",
+    env: {
+      PATH: process.env.PATH,
+      GITHUB_TOKEN: "",
+      PULL_JSON: write("pull.json", pull),
+      REVIEWS_JSON: write("reviews.json", reviews)
+    }
+  });
+  const review = (login) => ({ state: "APPROVED", user: { login }, commit_id: head, submitted_at: "2026-12-23T10:00:00Z" });
+  try {
+    const passed = run({ head: { sha: head } }, [[review("reviewer")]]);
+    assert.equal(passed.status, 0, passed.stderr);
+    assert.match(passed.stdout, /draft passed/);
+    const moved = run({ head: { sha: "d".repeat(40) } }, [[review("reviewer")]]);
+    assert.notEqual(moved.status, 0);
+    assert.match(moved.stderr, /head changed/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("Rill commitlint rejects ignored-message bypasses and accepts valid messages", () => {
   const directory = mkdtempSync(join(tmpdir(), "rill-commitlint-"));
   const messageFile = join(directory, "message.txt");

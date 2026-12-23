@@ -23,7 +23,7 @@ the verified archive SHA-256 is
 | Check | Result | Evidence |
 | --- | --- | --- |
 | `npm ci --ignore-scripts` | PASS | Reproduced dependencies from `package-lock.json`; 0 audit vulnerabilities |
-| `npm run test:standard` | PASS | 9 tests: draft exception, strict acceptance pass/fail, missing/extra outcomes, skipped/failed evidence, stale candidate, inconsistent totals, exact-head GitHub reviewer approval, latest-review state, and empty/comment-only commit message rejection |
+| `npm run test:standard` | PASS | 10 tests: draft exception, strict acceptance pass/fail, missing/extra outcomes, skipped/failed evidence, stale candidate, inconsistent totals, exact-head GitHub reviewer approval, latest-review state, token-free acceptance from trusted review files, and empty/comment-only commit message rejection |
 | `scripts/standard-evidence-check.mjs standard-evidence.json draft` | PASS with 2 pending external outcomes | Rill `checkDeliveryGate` accepted draft transport; `independent-review` and `hosted-ci` remain UNVERIFIED |
 | Rill acceptance logic tests | PASS | Valid complete evidence passes acceptance; missing/extra outcomes, failed/skipped evidence, stale candidate, missing/current reviewer approval and commitlint ignored-message bypasses are covered |
 | `./scripts/repository-check` | PASS | Required files, shell/JavaScript/Python syntax, executable bits, SHA-pinned Actions, tracked-output exclusion, format and links (latest code rerun; rerun once docs are fully staged) |
@@ -64,10 +64,12 @@ the verified archive SHA-256 is
   outcome. A draft PR runs draft transport. Marking it ready triggers strict
   acceptance, which queries GitHub review records, rejects approvals from the PR
   author, and binds approval to the exact current head SHA. Repository gates and
-  commit policy must pass first. The acceptance job checks out the trusted base
-  commit and downloads the PR head's `standard-evidence.json` through the
-  contents API, so no PR-authored script ever runs with the review token; the
-  pull-request API is re-read to confirm the head SHA has not moved.
+  commit policy must pass first. Acceptance runs in two separated steps: the
+  trusted base workflow fetches the pull request, its reviews and the head's
+  `standard-evidence.json` with the review token and writes them as data, then
+  the PR head's own adapter and pinned toolchain evaluate that evidence in a
+  step with no token or secret in its environment. The pull-request API is
+  re-read before the fetch to confirm the head SHA has not moved.
 - `scripts/publish-release` validates the tag against the documented `vYY.MM[.N]`
   contract and confines staging to `build/release-<tag>` before removing
   anything; immutability is checked before staging, a remote tag without a

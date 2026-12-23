@@ -22,7 +22,7 @@ from here, so local execution and any future CI use the same contract.
 | `check-links` | Python 3.8+ check: relative Markdown links and anchors in tracked documentation, rejecting targets outside the repository. |
 | `commit-policy-check` | Validates all commit messages in a revision range with pinned `@commitlint/cli` and the directly imported Rill Standard configuration; real merge commits are exempt. |
 | `standard-evidence-check.mjs` | Validates the complete `standard-evidence.json` outcome list and candidate identity, then calls `@rill/standard` `checkDeliveryGate` in draft or acceptance stage. |
-| `standard-acceptance.mjs` | After repository gates pass, checks exact PR head and GitHub review state; runs draft transport while awaiting review and strict acceptance after current-head approval. |
+| `standard-acceptance.mjs` | After repository gates pass, checks exact PR head and GitHub review state; runs draft transport while awaiting review and strict acceptance after current-head approval. In CI it reads the PR, reviews and evidence fetched by trusted workflow shell, so no token is present in the step that runs PR code. |
 | `repository-check` | Combined project-native validation: required files, shell/Python syntax, executable bits, SHA-pinned external Actions (including list-form `uses:`), no tracked build output, format and link checks. |
 | `pull-request-check` | PR body contract: requires `## Summary` and `## Validation` sections; no mandatory Issue reference. |
 
