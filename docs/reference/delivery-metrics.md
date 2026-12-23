@@ -31,6 +31,7 @@ the verified archive SHA-256 is
 | `scripts/pull-request-check` positive/negative | PASS | Valid Summary/Validation accepted; missing Validation rejected |
 | Stable patch apply check | PASS | `git -C <clean v25.12.7 checkout> apply --check patches/stable/0001-add-an8855-target.patch` against peeled commit `9b2171e9c4934faed2e074f9075c26686b55b505` |
 | Stable `--prepare-only` | PASS | Fresh source tree pinned to v25.12.7; patch applied; pinned OpenWrt and requested feeds installed; pinned TurboACC setup completed; `make defconfig` retained target, package and APK mirror selections |
+| Full stable build | PASS | Clean tree at `a8348eb`: kernel compiled (842 s), images, OpenClash APK `0.48.002`, `build-manifest.json` and `SHA256SUMS.txt` written; initramfs factory image 24,379,392 bytes passes the 26 MiB gate |
 | Release tag contract | PASS | `--tag` values `../evil`, `v26.12/../../x`, `v26.12 ok`, `-rf`, `v26`, `v26.12x` are rejected before any `build/` path is touched; `v26.12` and `v26.12.1` proceed to the missing-artifact check. No staging directory is created or removed by a dry run |
 | Stable channel pin | PASS | `--upstream-sha 1111…1111` is refused with the lock and `v25.12.7` values named; only the lock SHA or the released tag SHA is accepted |
 | Independent review | UNVERIFIED | Must review the final candidate tree after all edits |
@@ -95,5 +96,10 @@ the verified archive SHA-256 is
   child symbol then appears as a new prompt and the kernel's non-interactive
   `syncconfig` aborts on it. `scripts/build-firmware` now declares the symbol
   off in `target/linux/generic/config-6.12` after the TurboACC setup, which
-  keeps plain flow-offloading on the upstream conntrack path. A full firmware
-  compile and physical flash acceptance remain outstanding.
+  keeps plain flow-offloading on the upstream conntrack path.
+- A full stable compile then completed from a fresh source tree at repo commit
+  `a8348eb`: `target/linux/compile` took 842 s, the initramfs factory image is
+  24,379,392 bytes (24.4 MB, under the 26 MiB gate), and `build-manifest.json`
+  records upstream `9b2171e9` plus all four pinned feed/setup revisions.
+  Physical flash and recovery acceptance remain outstanding, and built images
+  prove compilation, not device behaviour.
