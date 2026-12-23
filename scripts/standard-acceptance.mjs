@@ -17,16 +17,28 @@ try {
   const pull = await pullResponse.json();
   if (pull.head?.sha?.toLowerCase() !== headSha.toLowerCase()) throw new Error("Pull request head changed during acceptance");
 
+  const reviews = [];
+  for (let page = 1; ; page += 1) {
+    const reviewsResponse = await fetch(`https://api.github.com/repos/${repository}/pulls/${pullNumber}/reviews?per_page=100&page=${page}`, {
+      headers: { accept: "application/vnd.github+json", authorization: `Bearer ${token}`, "x-github-api-version": "2022-11-28" }
+    });
+    if (!reviewsResponse.ok) throw new Error(`GitHub pull request reviews API returned HTTP ${reviewsResponse.status}`);
+    const batch = await reviewsResponse.json();
+    if (!Array.isArray(batch)) throw new Error("GitHub pull request reviews API returned an invalid payload");
+    reviews.push(...batch);
+    if (batch.length < 100) break;
+  }
+
   const report = JSON.parse(await readFile(file, "utf8"));
   assertCompleteOutcomes(report);
   report.candidate = headSha;
   report.outcomes["hosted-ci"] = { status: "PASS", implementation: "Required CI jobs completed successfully", verification: `Repository gates and commit policy passed as prerequisites for this acceptance job on ${headSha}`, evidence: [headSha] };
-  const reviewed = hasExactHeadReviewRecord(pull.body, headSha);
+  const reviewed = hasExactHeadReviewRecord(reviews, pull.user?.login, headSha);
   report.outcomes["independent-review"] = {
     status: reviewed ? "PASS" : "UNVERIFIED",
-    implementation: "Independent review report recorded in the pull request body",
-    verification: reviewed ? `Review report is bound to ${headSha}` : `No review report for ${headSha}`,
-    evidence: [headSha, `pull-request:${pullNumber}`]
+    implementation: "GitHub review approval from a reviewer other than the PR author",
+    verification: reviewed ? `GitHub recorded an approval on ${headSha}` : `No independent approval recorded on ${headSha}`,
+    evidence: [headSha, `pull-request:${pullNumber}`, `github-reviews:${reviews.length}`]
   };
   const rows = Object.values(report.outcomes);
   const skipped = rows.filter((row) => row.status !== "PASS").length;

@@ -10,9 +10,9 @@ presentation contract for the project.
 
 | Area | Authoritative file | Owns |
 | --- | --- | --- |
-| Product overview, install, flashing, configuration, commands | [README.md](../README.md) | Compatibility warning, supported mainline channel, prerequisites, seed defaults, flashing sequence, release commands |
+| Product overview, install, flashing, configuration, commands | [README.md](../README.md) | Compatibility warning, supported stable release channel, prerequisites, seed defaults, flashing sequence, release commands |
 | Repository source map | [INDEX.md](../INDEX.md) | Selective map of paths, responsibilities and verification/release entry points |
-| Development guide | [development/guide.md](development/guide.md) | Build environment, mainline build contract, kernel modules, troubleshooting, contribution workflow |
+| Development guide | [development/guide.md](development/guide.md) | Build environment, stable build contract, kernel modules, troubleshooting, contribution workflow |
 | Runtime configuration patterns | [operations/home-router.md](operations/home-router.md) | Generic PPPoE, modem access, Tailscale subnet routing, Wi-Fi and firewall patterns |
 | Device/firmware state and upgrade rules | [reference/router-state.md](reference/router-state.md) | Hardware facts, single-UBI layout, upgrade and recovery principles, log sanitization |
 | Delivery metrics and evidence | [reference/delivery-metrics.md](reference/delivery-metrics.md) | Elapsed time, accepted features, retries, rework, Owner interventions, required versus passed checks, maintenance burden, Standard outcome matrix |

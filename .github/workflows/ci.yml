@@ -1,6 +1,6 @@
 name: CI
 
-# One control branch (`main`) selects the OpenWrt mainline source channel;
+# One control branch (`main`) selects the OpenWrt stable release channel;
 # there are no parallel long-lived repository branches.
 #
 # Firmware compilation does not run here. Automatic Actions firmware builds
@@ -36,14 +36,14 @@ jobs:
           set -eu
           [ -f patches/README.md ]
           [ -f patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts ]
-          [ -f patches/main/0001-add-an8855-target.patch ]
+          [ -f patches/stable/0001-add-an8855-target.patch ]
           [ -f patches/VERIFIED_COMMIT ]
       - name: Entrypoint contract
         run: ./scripts/build-firmware --help | grep -q -- '--prepare-only'
       - name: Retired channel rejected
         run: |
-          if ./scripts/build-firmware --channel openwrt-24.10 --prepare-only >/dev/null 2>&1; then
-            echo "retired openwrt-24.10 channel was accepted" >&2
+          if ./scripts/build-firmware --channel main --prepare-only >/dev/null 2>&1; then
+            echo "retired mainline snapshot channel was accepted" >&2
             exit 1
           fi
 
@@ -88,21 +88,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # The acceptance step holds a read token for the reviews API, so it runs
+      # the scripts of the trusted base commit, never of the PR head. The only
+      # PR-head input is the evidence JSON, fetched as data.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
       - name: Evaluate exact-head evidence
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          EVENT_NAME: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           IS_DRAFT: ${{ github.event.pull_request.draft }}
         run: |
+          set -eu
+          case "$PR_NUMBER" in ''|*[!0-9]*) echo "error: no pull request number" >&2; exit 2 ;; esac
+          case "$HEAD_SHA" in ????????????????????????????????????????) : ;; *) echo "error: unexpected head SHA" >&2; exit 2 ;; esac
           npm ci --ignore-scripts
+          gh api "repos/$GITHUB_REPOSITORY/contents/standard-evidence.json?ref=$HEAD_SHA" \
+            -H 'accept: application/vnd.github.raw' > "$RUNNER_TEMP/standard-evidence.json"
           if [ "$IS_DRAFT" = "true" ]; then
-            ./scripts/standard-evidence-check.mjs standard-evidence.json draft "$HEAD_SHA"
+            node scripts/standard-acceptance.mjs "$RUNNER_TEMP/standard-evidence.json" "$GITHUB_REPOSITORY" "$PR_NUMBER" "$HEAD_SHA" draft
           else
-            node scripts/standard-acceptance.mjs standard-evidence.json "$GITHUB_REPOSITORY" "$PR_NUMBER" "$HEAD_SHA"
+            node scripts/standard-acceptance.mjs "$RUNNER_TEMP/standard-evidence.json" "$GITHUB_REPOSITORY" "$PR_NUMBER" "$HEAD_SHA" acceptance
           fi

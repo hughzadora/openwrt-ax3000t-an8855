@@ -3,9 +3,9 @@
 #
 # This is the supported release path now that automatic GitHub Actions
 # firmware builds are retired: firmware is compiled locally with
-# `scripts/build-firmware --channel main`, then published from here.
+# `scripts/build-firmware --channel stable`, then published from here.
 #
-#   scripts/build-firmware --channel main
+#   scripts/build-firmware --channel stable
 #   scripts/publish-release                 # tag = current UTC month (vYY.MM)
 #   scripts/publish-release --tag v26.12    # explicit tag
 #   scripts/publish-release --dry-run       # verify inputs, publish nothing
@@ -35,8 +35,29 @@ done
 
 : "${TAG:=v$(date -u +%y.%m)}"
 
-CHANNELS="main"
+# The tag becomes a path component and a GitHub release identity, so it is
+# restricted to the documented `vYY.MM[.N]` contract. Anything else (path
+# separators, `..`, spaces, leading `-`) is refused before it is used.
+case "$TAG" in
+    *[!0-9A-Za-z._-]*) echo "error: invalid tag '$TAG': only [0-9A-Za-z._-] allowed" >&2; exit 1 ;;
+esac
+case "$TAG" in
+    v[0-9][0-9].[0-9][0-9] | v[0-9][0-9].[0-9][0-9].[0-9]*) : ;;
+    *) echo "error: invalid tag '$TAG': expected vYY.MM or vYY.MM.N" >&2; exit 1 ;;
+esac
+case "$TAG" in
+    .* | *..*) echo "error: invalid tag '$TAG': path-like component" >&2; exit 1 ;;
+esac
+
+CHANNELS="stable"
 STAGE="$ROOT/build/release-$TAG"
+case "$STAGE" in
+    "$ROOT/build/release-"* ) ;;
+    *) echo "error: staging path escaped build/: $STAGE" >&2; exit 1 ;;
+esac
+case "${STAGE#"$ROOT/build/release-"}" in
+    */*) echo "error: staging path escaped build/: $STAGE" >&2; exit 1 ;;
+esac
 
 command -v gh >/dev/null || { echo "error: gh CLI is required" >&2; exit 1; }
 gh auth status >/dev/null 2>&1 || { echo "error: gh is not authenticated" >&2; exit 1; }
@@ -45,9 +66,24 @@ manifest_field() { # manifest_field FILE FIELD
     grep -o "\"$2\": *\"[^\"]*\"" "$1" | head -n1 | sed 's/.*: *"//; s/"$//'
 }
 
+# ---- immutability ---------------------------------------------------
+# Checked before any local staging directory is touched, so a repeated run
+# cannot destroy the staging output of a release that already exists.
+if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null 2>&1 \
+    || gh release view "$TAG" >/dev/null 2>&1; then
+    echo "error: release/tag $TAG already exists; releases are immutable" >&2
+    exit 1
+fi
+
 # ---- collect + verify channel artifacts -----------------------------
-rm -rf "$STAGE"
-mkdir -p "$STAGE"
+# Dry runs stage into a throwaway directory and never remove prior output.
+if [ "$DRY_RUN" -eq 1 ]; then
+    STAGE=$(mktemp -d "${TMPDIR:-/tmp}/release-$TAG.XXXXXX")
+    trap 'rm -rf "$STAGE"' EXIT
+else
+    rm -rf "$STAGE"
+    mkdir -p "$STAGE"
+fi
 
 REPO_SHA=""
 for ch in $CHANNELS; do
@@ -93,18 +129,29 @@ git cat-file -e "$REPO_SHA^{commit}" 2>/dev/null || {
 
 (cd "$STAGE" && sha256sum ./* > SHA256SUMS.txt)
 
-# ---- immutability ---------------------------------------------------
-if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null 2>&1 \
-    || gh release view "$TAG" >/dev/null 2>&1; then
-    echo "error: release/tag $TAG already exists; releases are immutable" >&2
+# ---- provenance -----------------------------------------------------
+# The immutability check above already refuses a local tag or an existing
+# release. A remote tag without a release can still exist, and attaching this
+# release to it would misattribute the artifacts unless it designates the same
+# repository commit as the build manifests.
+remote_tag=$(git ls-remote --tags origin "refs/tags/$TAG^{}" 2>/dev/null | awk '{print $1}') || remote_tag=""
+if [ -z "$remote_tag" ]; then
+    remote_tag=$(git ls-remote --tags origin "refs/tags/$TAG" 2>/dev/null | awk '{print $1}') || remote_tag=""
+fi
+if [ -n "$remote_tag" ] && [ "$remote_tag" != "$REPO_SHA" ]; then
+    echo "error: remote tag $TAG points at $remote_tag but the build manifests record $REPO_SHA" >&2
     exit 1
 fi
 
 # ---- notes ----------------------------------------------------------
 NOTES=$(mktemp)
-trap 'rm -f "$NOTES"' EXIT
+if [ "$DRY_RUN" -eq 1 ]; then
+    trap 'rm -f "$NOTES"; rm -rf "$STAGE"' EXIT
+else
+    trap 'rm -f "$NOTES"' EXIT
+fi
 {
-    echo "## $TAG — OpenWrt mainline firmware"
+    echo "## $TAG — OpenWrt stable firmware"
     echo
     echo "Built locally with \`scripts/build-firmware\` and published from the"
     echo "maintainer workstation. **Built does not mean physically accepted**:"

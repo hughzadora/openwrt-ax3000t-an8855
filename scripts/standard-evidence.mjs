@@ -30,6 +30,16 @@ export function assertCandidate(report, expectedCandidate) {
   }
 }
 
-export function hasExactHeadReviewRecord(body, headSha) {
-  return (body ?? "").includes(`<!-- independent-review: PASS ${headSha} -->`);
+export function hasExactHeadReviewRecord(reviews, authorLogin, headSha) {
+  if (!Array.isArray(reviews)) return false;
+  const latestByReviewer = new Map();
+  for (const review of reviews) {
+    const login = review.user?.login;
+    if (!login || login === authorLogin || review.commit_id?.toLowerCase() !== headSha.toLowerCase()) continue;
+    const previous = latestByReviewer.get(login);
+    if (!previous || Date.parse(review.submitted_at ?? "") >= Date.parse(previous.submitted_at ?? "")) {
+      latestByReviewer.set(login, review);
+    }
+  }
+  return [...latestByReviewer.values()].some((review) => review.state === "APPROVED");
 }

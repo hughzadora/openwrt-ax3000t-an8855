@@ -7,4 +7,8 @@ ROOT=$(git rev-parse --show-toplevel)
 if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
   exit 0
 fi
+if [ ! -s "$1" ] || [ -z "$(sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' "$1")" ]; then
+  printf 'FAIL: empty or comment-only commit message is not allowed\n' >&2
+  exit 1
+fi
 exec "$ROOT/node_modules/.bin/commitlint" --strict --config "$ROOT/commitlint.config.mjs" --edit "$1"

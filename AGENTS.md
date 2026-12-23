@@ -8,7 +8,7 @@ It owns firmware build inputs, downstream AN8855 patches, build/release workflow
 
 ## Architecture
 
-- One repository control branch selects the OpenWrt mainline source channel (`main`).
+- One repository control branch selects the OpenWrt stable release channel (`v25.12.7`).
 - `scripts/build-firmware` is the repository-native build entry point.
 - `scripts/publish-release` publishes locally built firmware as an immutable GitHub Release; automatic Actions firmware builds are retired.
 - `patches/README.md` is the ownership/removal ledger for downstream patches.
@@ -27,7 +27,7 @@ The pinned Rill Standard package and its consumer-native enforcement are recorde
 - Never put real SSIDs, passwords, PPPoE credentials, Tailscale identities/IPs, private hostnames, local user paths, tokens, keys, or private network inventory in this public repository.
 - Keep real runtime/router state in Homelab. Public documentation may contain only generic configuration patterns and hardware/firmware facts safe for publication.
 - Do not add a generic repository standard, cross-repository canon, custom control plane, second build framework, or mandatory documentation taxonomy.
-- Preserve one control branch and the OpenWrt mainline source channel unless a new Architect decision changes that model.
+- Preserve one control branch and the OpenWrt stable release channel unless a new Architect decision changes that model.
 - Repository mutations use isolated Git task state and durable branch/commit/PR evidence under the global Agent Charter contract.
 
 ## Validation
@@ -47,14 +47,15 @@ build output, formatting (`scripts/check-format`) and relative Markdown links
 `Why:` and `How:` sections; enable the native hook with
 `git config core.hooksPath .githooks`, and CI enforces the same policy.
 
-For build-affecting changes, also prove the mainline preparation path:
+For build-affecting changes, also prove the stable preparation path:
 
 ```sh
-./scripts/build-firmware --channel main --prepare-only
+./scripts/build-firmware --channel stable --prepare-only
 ```
 
-Preparation requires network access to fetch upstream feeds, the MaoFan feed
-and the TurboACC setup script.
+Preparation requires network access to fetch the pinned upstream feeds and the
+TurboACC setup source. Run `./scripts/build-firmware --channel stable --prepare-only`
+for build-affecting changes; full firmware builds remain separate evidence.
 
 Full firmware builds are expensive. Run them detached (background or another durable execution surface) rather than blocking an interactive session, and report the resulting artifacts, checksums, and build manifests as evidence.
 

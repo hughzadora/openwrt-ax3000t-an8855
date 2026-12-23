@@ -39,7 +39,7 @@ for f in \
   patches/README.md \
   patches/VERIFIED_COMMIT \
   patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts \
-  patches/main/0001-add-an8855-target.patch \
+  patches/stable/0001-add-an8855-target.patch \
   scripts/build-firmware \
   scripts/check-image-size.sh \
   scripts/check-format \

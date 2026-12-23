@@ -1,7 +1,7 @@
 #!/bin/bash
 # ============================================================
-# Generate .config seed for the OpenWrt AX3000T-AN8855 build
-# Called by scripts/build-firmware during mainline preparation.
+# Generate .config seed for the OpenWrt AX3000T-AN8855 stable build
+# Called by scripts/build-firmware during stable preparation.
 # ============================================================
 
 set -euo pipefail
@@ -20,7 +20,7 @@ CONFIG_TARGET_INITRAMFS_COMPRESSION_XZ=y
 # effect. OpenWrt uses VERSION_REPO to generate the APK distfeeds URL.
 CONFIG_IMAGEOPT=y
 CONFIG_VERSIONOPT=y
-CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/snapshots"
+CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/releases/25.12.7"
 
 CONFIG_PACKAGE_luci=y
 CONFIG_PACKAGE_luci-ssl=y
@@ -31,8 +31,10 @@ CONFIG_LUCI_LANG_zh_Hans=y
 
 CONFIG_PACKAGE_luci-compat=y
 CONFIG_PACKAGE_luci-lua-runtime=y
-# Build OpenClash as a standalone package, but do not include it in the
-# firmware image (OpenWrt mainline uses .apk packages).
+# Build OpenClash from kenzok8/small-package as a standalone package, but do
+# not include it in the firmware image (stay under the 26 MiB initramfs FIT
+# limit). Its dnsmasq-full dependency replaces the default dnsmasq when
+# installed on the device.
 CONFIG_PACKAGE_luci-app-openclash=m
 CONFIG_PACKAGE_luci-app-nlbwmon=y
 
@@ -40,7 +42,6 @@ CONFIG_PACKAGE_luci-app-nlbwmon=y
 CONFIG_PACKAGE_luci-app-turboacc=y
 CONFIG_PACKAGE_TURBOACC_INCLUDE_FLOW_OFFLOADING=y
 CONFIG_PACKAGE_TURBOACC_INCLUDE_BBR_CCA=y
-CONFIG_PACKAGE_TURBOACC_INCLUDE_FULLCONE=y
 
 # Tailscale and the community LuCI application.
 CONFIG_PACKAGE_tailscale=y
@@ -52,6 +53,14 @@ CONFIG_PACKAGE_luci-theme-maofan=y
 CONFIG_PACKAGE_luci-app-maofan=y
 CONFIG_PACKAGE_maofan-data=y
 CONFIG_PACKAGE_maofan-stun=y
+
+# Embedded terminal and UPnP IGD. Both are bound to the trusted LAN zone;
+# UPnP defaults to disabled until explicitly enabled on the device, and ttyd
+# listens only on @lan. Never expose either service on open Wi-Fi or WAN.
+CONFIG_PACKAGE_ttyd=y
+CONFIG_PACKAGE_luci-app-ttyd=y
+CONFIG_PACKAGE_luci-app-upnp=y
+CONFIG_PACKAGE_miniupnpd-nftables=y
 
 CONFIG_PACKAGE_kmod-zram=y
 CONFIG_PACKAGE_zram-swap=y

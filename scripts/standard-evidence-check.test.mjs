@@ -72,11 +72,18 @@ test("gate rejects inconsistent totals", () => {
   assert.throws(() => checkDeliveryGate(input, requiredOutcomes, "draft"));
 });
 
-test("independent review record must match the exact candidate SHA", () => {
+test("independent review must be a GitHub approval from another user on exact SHA", () => {
   const head = "a".repeat(40);
-  assert.equal(hasExactHeadReviewRecord(`<!-- independent-review: PASS ${head} -->`, head), true);
-  assert.equal(hasExactHeadReviewRecord(`<!-- independent-review: PASS ${"b".repeat(40)} -->`, head), false);
-  assert.equal(hasExactHeadReviewRecord("No review record", head), false);
+  const review = (state, login, commit_id, submitted_at) => ({ state, user: { login }, commit_id, submitted_at });
+  assert.equal(hasExactHeadReviewRecord([review("APPROVED", "reviewer", head, "2026-12-23T10:00:00Z")], "author", head), true);
+  assert.equal(hasExactHeadReviewRecord([review("APPROVED", "reviewer", "b".repeat(40), "2026-12-23T10:00:00Z")], "author", head), false);
+  assert.equal(hasExactHeadReviewRecord([review("APPROVED", "author", head, "2026-12-23T10:00:00Z")], "author", head), false);
+  assert.equal(hasExactHeadReviewRecord([review("COMMENTED", "reviewer", head, "2026-12-23T10:00:00Z")], "author", head), false);
+  assert.equal(hasExactHeadReviewRecord([
+    review("APPROVED", "reviewer", head, "2026-12-23T10:00:00Z"),
+    review("CHANGES_REQUESTED", "reviewer", head, "2026-12-23T11:00:00Z")
+  ], "author", head), false);
+  assert.equal(hasExactHeadReviewRecord([], "author", head), false);
 });
 
 test("Rill commitlint rejects ignored-message bypasses and accepts valid messages", () => {
@@ -86,12 +93,18 @@ test("Rill commitlint rejects ignored-message bypasses and accepts valid message
     writeFileSync(messageFile, message);
     return spawnSync("./node_modules/.bin/commitlint", ["--strict", "--config", "commitlint.config.mjs", "--edit", messageFile], { encoding: "utf8" });
   };
+  const runHook = (message) => {
+    writeFileSync(messageFile, message);
+    return spawnSync(".githooks/commit-msg", [messageFile], { encoding: "utf8" });
+  };
   try {
     assert.equal(run("docs: valid\n\nWhy: reason\n\nHow: implementation\n").status, 0);
     assert.notEqual(run("Merge pull request #1 from topic\n").status, 0);
     assert.notEqual(run("docs: invalid\n\nWhy: reason\n").status, 0);
     assert.notEqual(run("not a conventional header\n\nWhy: reason\n\nHow: implementation\n").status, 0);
     assert.notEqual(run("# comment line\nnot a conventional header\n").status, 0);
+    assert.notEqual(runHook("").status, 0);
+    assert.notEqual(runHook("# only a comment\n").status, 0);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

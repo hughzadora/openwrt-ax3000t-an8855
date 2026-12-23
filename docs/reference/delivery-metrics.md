@@ -11,10 +11,10 @@ the verified archive SHA-256 is
 | Metric | Value |
 | --- | --- |
 | Elapsed time | Not measured |
-| Accepted features | README and root index contract; synchronized documentation portal; Rill Standard package pin and integrity; direct Standard commitlint configuration; hook and hosted commit policy migration; full outcome evidence file and draft/acceptance gate adapter; evidence-gate tests; removed mandatory PR Issue reference |
+| Accepted features | Stable OpenWrt v25.12.7 build contract and AN8855 single-UBI patch; pinned small-package, Tailscale community, MaoFan and TurboACC sources; OpenClash optional APK; TurboACC, MaoFan, Tailscale, ttyd and UPnP defaults; LAN-only terminal/UPnP; secure Wi-Fi-first-boot policy; upstream acknowledgements; Rill Standard package pin and integrity; direct commitlint integration; draft/acceptance evidence gates |
 | Retries | 0 repeated same-cause repair attempts |
 | Rework | 2 candidate refinements after review and Owner correction |
-| Owner interventions | 2 structured decisions/corrections: preserve commit history/no fallback/no Issue requirement; import the actual Rill toolchain and remove old policy implementation |
+| Owner interventions | 3 direct instructions/corrections: preserve commit history/no fallback/no Issue requirement; import the actual Rill toolchain; replace snapshot with stable and integrate the requested upstream packages |
 | Required checks | npm lockfile install/audit, Standard gate tests, repository-check, commit policy positive/negative, PR contract positive/negative, exact-tree independent review, hosted CI |
 | Maintenance burden | Medium: one pinned Node governance dependency set, one Standard evidence adapter and tests, while firmware build dependencies remain separate |
 
@@ -23,13 +23,16 @@ the verified archive SHA-256 is
 | Check | Result | Evidence |
 | --- | --- | --- |
 | `npm ci --ignore-scripts` | PASS | Reproduced dependencies from `package-lock.json`; 0 audit vulnerabilities |
-| `npm run test:standard` | PASS | 9 tests: draft exception, strict acceptance pass/fail, missing/extra outcomes, skipped/failed evidence, stale candidate, inconsistent totals, exact-head reviewer state, and ignored-message commitlint bypasses |
-| `scripts/standard-evidence-check.mjs standard-evidence.json draft` | PASS with 2 pending external outcomes | Rill `checkDeliveryGate` accepted draft transport; only `independent-review` and `hosted-ci` remain UNVERIFIED |
+| `npm run test:standard` | PASS | 9 tests: draft exception, strict acceptance pass/fail, missing/extra outcomes, skipped/failed evidence, stale candidate, inconsistent totals, exact-head GitHub reviewer approval, latest-review state, and empty/comment-only commit message rejection |
+| `scripts/standard-evidence-check.mjs standard-evidence.json draft` | PASS with 2 pending external outcomes | Rill `checkDeliveryGate` accepted draft transport; `independent-review` and `hosted-ci` remain UNVERIFIED |
 | Rill acceptance logic tests | PASS | Valid complete evidence passes acceptance; missing/extra outcomes, failed/skipped evidence, stale candidate, missing/current reviewer approval and commitlint ignored-message bypasses are covered |
-| `./scripts/repository-check` | PASS | Required files, shell/JavaScript/Python syntax, executable bits, SHA-pinned Actions, tracked-output exclusion, format and links |
+| `./scripts/repository-check` | PASS | Required files, shell/JavaScript/Python syntax, executable bits, SHA-pinned Actions, tracked-output exclusion, format and links (latest code rerun; rerun once docs are fully staged) |
 | Rill Standard commit policy positive/negative | PASS | New candidate message accepted; invalid header and missing `Why:`/`How:` cases rejected by commitlint |
 | `scripts/pull-request-check` positive/negative | PASS | Valid Summary/Validation accepted; missing Validation rejected |
-| Mainline `--prepare-only` | UNVERIFIED in this candidate | This change does not alter firmware build behavior; not rerun |
+| Stable patch apply check | PASS | `git -C <clean v25.12.7 checkout> apply --check patches/stable/0001-add-an8855-target.patch` against peeled commit `9b2171e9c4934faed2e074f9075c26686b55b505` |
+| Stable `--prepare-only` | PASS | Fresh source tree pinned to v25.12.7; patch applied; pinned OpenWrt and requested feeds installed; pinned TurboACC setup completed; `make defconfig` retained target, package and APK mirror selections |
+| Release tag contract | PASS | `--tag` values `../evil`, `v26.12/../../x`, `v26.12 ok`, `-rf`, `v26`, `v26.12x` are rejected before any `build/` path is touched; `v26.12` and `v26.12.1` proceed to the missing-artifact check. No staging directory is created or removed by a dry run |
+| Stable channel pin | PASS | `--upstream-sha 1111…1111` is refused with the lock and `v25.12.7` values named; only the lock SHA or the released tag SHA is accepted |
 | Independent review | UNVERIFIED | Must review the final candidate tree after all edits |
 | Hosted CI | UNVERIFIED | Must run on the pushed draft PR head |
 
@@ -45,29 +48,41 @@ the verified archive SHA-256 is
 | Distributed commit policy | Pinned Rill config consumed by commitlint in hook and CI | `commitlint.config.mjs`; `.githooks/commit-msg`; `scripts/commit-policy-check` | PASS |
 | PR body contract | Summary and Validation headings; no mandatory Issue reference | `scripts/pull-request-check`; `.github/workflows/pull-request.yml` | PASS |
 | Delivery metrics | Required metrics and complete outcome map | This file; `standard-evidence.json` | PASS |
+| External plugin delivery | Pinned small-package, Tailscale community and MaoFan feeds plus pinned TurboACC setup | Stable prepare-only updated/installed feeds, ran TurboACC setup and retained requested package selections through defconfig | PASS |
 | Hook safety | Local deterministic commitlint hook | Hook source and positive commitlint invocation | PASS |
-| Build/release behavior | Existing OpenWrt mainline and release entrypoints retained | `scripts/build-firmware`; `scripts/publish-release` | PASS |
+| Build/release behavior | OpenWrt stable v25.12.7 build and release entrypoints; AN8855 single-UBI patch; pinned requested feeds | `scripts/build-firmware`; `scripts/publish-release`; `patches/stable/0001-add-an8855-target.patch` | PASS |
 | Recovery and limitations | Keep commit history; no fallback tag; no mandatory Issue reference | Owner decisions recorded above | PASS |
 | Rill Standard toolchain | Immutable `v0.1.40` release archive, npm SRI and verified SHA-256; exported APIs used directly | Lockfile; package config; gate adapter; integrity values above | PASS |
-| Independent review | Independent review report recorded in the PR body with the exact full head SHA | Review result from a separate reviewer; checked by `scripts/standard-acceptance.mjs` | UNVERIFIED until exact-head review is recorded |
-| Hosted CI | Repository gates and commit policy must pass as prerequisites to the acceptance job | `needs: [gates, commit-policy]`; acceptance job evaluates the same PR head | UNVERIFIED until the hosted jobs pass |
+| Independent review | GitHub `APPROVED` review from a user other than the PR author, bound to the exact full head SHA | GitHub reviews API; checked by `scripts/standard-acceptance.mjs` | UNVERIFIED until exact-head approval exists |
+| Hosted CI | Repository gates and commit policy must pass as prerequisites to the acceptance job | `needs: [gates, commit-policy]`; the acceptance job runs the trusted base commit's scripts and reads only the PR head's evidence JSON | UNVERIFIED until the hosted jobs pass |
 
 ### Gate and recovery limits
 
 - Hosted CI runs the package's `checkDeliveryGate` in `draft` stage. The Standard
   permits only `external-plugin-delivery`, `independent-review`, and `hosted-ci`
   to remain `UNVERIFIED` at this stage; acceptance rejects every unresolved
-  outcome. A draft PR runs only the draft gate. Marking it ready or editing its
-  body triggers strict acceptance. The independent reviewer result is recorded
-  in the PR body as `<!-- independent-review: PASS <full-head-sha> -->`; a
-  different candidate SHA fails closed. Acceptance checks that the PR head has
-  not changed and requires repository gates and commit policy to pass first.
+  outcome. A draft PR runs draft transport. Marking it ready triggers strict
+  acceptance, which queries GitHub review records, rejects approvals from the PR
+  author, and binds approval to the exact current head SHA. Repository gates and
+  commit policy must pass first. The acceptance job checks out the trusted base
+  commit and downloads the PR head's `standard-evidence.json` through the
+  contents API, so no PR-authored script ever runs with the review token; the
+  pull-request API is re-read to confirm the head SHA has not moved.
+- `scripts/publish-release` validates the tag against the documented `vYY.MM[.N]`
+  contract and confines staging to `build/release-<tag>` before removing
+  anything; immutability is checked before staging, a remote tag without a
+  release must resolve to the manifest `repo_sha`, and dry runs stage into a
+  temporary directory that is discarded.
 - The preserved `main` baseline contains an older commit whose body violates
   the imported Standard's 100-character body-line rule. The PR job validates
   only commits introduced by the task branch; the baseline history remains
   unchanged per Owner decision.
 - The package is a repository-governance dependency only. OpenWrt firmware
   compilation does not use Node or npm.
-- TurboACC setup and MaoFan feed track upstream `main`; preparation requires
-  network access. Firmware compilation and physical flash acceptance are outside
-  the repository gate boundary.
+- Stable `--prepare-only` completed from a fresh v25.12.7 source tree. The broad
+  small-package feed emitted missing-dependency and recursive-dependency
+  warnings for unrelated packages during feed indexing; requested package
+  selections and the stable prepare contract nevertheless passed. The pinned
+  TurboACC setup script clones its default branch internally, so copied payload
+  files can drift independently of its pinned script revision. A full firmware
+  compile and physical flash acceptance remain outstanding.

@@ -10,7 +10,7 @@ The product entry point is [README.md](README.md); the documentation portal is
 | --- | --- | --- |
 | [README.md](README.md) | Product overview, compatibility warning, installation, flashing, configuration contract, commands | Evaluate, install, flash or operate the firmware |
 | [docs/README.md](docs/README.md) | Documentation portal; authoritative owners, language contract, presentation contract | Find the owning document or check navigation rules |
-| [docs/development/guide.md](docs/development/guide.md) | Build environment, mainline build contract, kernel modules, troubleshooting, contribution workflow | Build, customize or debug the firmware |
+| [docs/development/guide.md](docs/development/guide.md) | Build environment, stable build contract, kernel modules, troubleshooting, contribution workflow | Build, customize or debug the firmware |
 | [docs/operations/home-router.md](docs/operations/home-router.md) | Generic PPPoE, modem access, Tailscale subnet routing, Wi-Fi and firewall patterns | Plan generic router configuration (no private state) |
 | [docs/reference/router-state.md](docs/reference/router-state.md) | Hardware facts, single-UBI layout, upgrade and recovery principles | Verify board/layout compatibility or recovery rules |
 | [docs/reference/delivery-metrics.md](docs/reference/delivery-metrics.md) | Delivery metrics and Engineering Standard evidence matrix | Inspect delivery process health and outcome evidence |
@@ -19,10 +19,10 @@ The product entry point is [README.md](README.md); the documentation portal is
 
 | Path | Responsibility | When to use |
 | --- | --- | --- |
-| [scripts/build-firmware](scripts/build-firmware) | Single build entrypoint: resolve mainline SHA, prepare patches/feeds/TurboACC/defconfig, compile, validate, record | Build or validate the firmware contract |
-| [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) | Authoritative `.config` seed: target, compression, curated packages, TurboACC/MaoFan/Tailscale, USTC APK mirror | Change the baked-in package or mirror configuration |
-| [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) | Authoritative first-boot `uci-defaults`: LAN IP, initial Wi-Fi, MaoFan default theme | Change first-boot device defaults |
-| [scripts/publish-release](scripts/publish-release) | Publish locally built mainline artifacts as an immutable GitHub Release | Release verified local build outputs |
+| [scripts/build-firmware](scripts/build-firmware) | Single build entrypoint: resolve stable tag SHA, prepare patches/feeds/TurboACC/defconfig, compile, validate, record | Build or validate the firmware contract |
+| [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) | Authoritative `.config` seed: target, compression, curated packages, optional OpenClash, TurboACC/MaoFan/Tailscale/ttyd/UPnP, USTC stable APK mirror | Change the baked-in package or mirror configuration |
+| [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) | Authoritative first-boot `uci-defaults`: LAN IP, disabled Wi-Fi, MaoFan default theme, LAN-only ttyd and UPnP | Change first-boot device defaults |
+| [scripts/publish-release](scripts/publish-release) | Publish locally built stable artifacts as an immutable GitHub Release | Release verified local build outputs |
 | [scripts/check-image-size.sh](scripts/check-image-size.sh) | Enforce the 26 MiB initramfs FIT limit and print the flashing manifest | Check or tune image size |
 | [scripts/README.md](scripts/README.md) | Script contracts and boundaries | Find the right entrypoint |
 
@@ -31,9 +31,9 @@ The product entry point is [README.md](README.md); the documentation portal is
 | Path | Responsibility | When to use |
 | --- | --- | --- |
 | [patches/README.md](patches/README.md) | Patch ownership/removal ledger and classification | Decide whether a delta is still required downstream |
-| [patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT) | Static recovery lock for OpenWrt mainline | Pin or advance the upstream baseline |
+| [patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT) | Static recovery lock for OpenWrt stable release | Pin or advance the upstream baseline |
 | `patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts` | Shared single-UBI device tree | Change partition layout |
-| `patches/main/0001-add-an8855-target.patch` | Mainline board target, upgrade and network rules | Change the AN8855 target definition |
+| `patches/stable/0001-add-an8855-target.patch` | Stable board target, upgrade and network rules | Change the AN8855 target definition |
 
 ## Verification and release
 
