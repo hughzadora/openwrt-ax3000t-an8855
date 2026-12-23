@@ -2,9 +2,8 @@
 #
 # Ownership: this file is updated only through an intentional repository
 # change (exact SHA + patch dry-run + successful channel build). Normal CI
-# never commits to it; the main channel resolves to this static lock and the
-# openwrt-24.10 channel resolves its floating branch HEAD, with both recorded
-# as build/release evidence.
+# never commits to it; the mainline channel resolves to this static lock,
+# which is recorded as build/release evidence.
 #
 # A known-good static lock remains useful as a recovery starting point when
 # floating main drifts. To advance it:

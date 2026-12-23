@@ -13,10 +13,10 @@ from here, so local execution and any future CI use the same contract.
 
 | Script | Role |
 | --- | --- |
-| `build-firmware` | Build entrypoint: resolve the channel to an exact upstream SHA, prepare source/feeds/config, compile, run the size gate, and write channel-prefixed artifacts plus `build-manifest.json`. `--prepare-only` validates the contract without compiling. |
-| `publish-release` | Publish locally built firmware as one immutable GitHub Release: verifies both channels' assets and manifests, rejects a channel/commit mismatch, refuses to overwrite an existing tag, writes `SHA256SUMS.txt`, and targets the repository commit recorded in the manifests. `--dry-run` verifies without publishing. |
-| `generate-config-seed.sh` | Writes the reproducible `.config` seed (target, initramfs compression, curated package set, mirrors) consumed by `build-firmware`. |
-| `inject-firstboot-defaults.sh` | Installs the first-boot `uci-defaults` (LAN address, Wi-Fi enabled without a key) into the prepared upstream tree. |
+| `build-firmware` | Build entrypoint: resolve the mainline channel to an exact upstream SHA, prepare source/feeds/config (including the TurboACC setup script and MaoFan feed), compile, run the size gate, and write `main`-prefixed artifacts plus `build-manifest.json`. `--prepare-only` validates the contract without compiling. |
+| `publish-release` | Publish locally built mainline firmware as one immutable GitHub Release: verifies the `main` assets and manifest, refuses to overwrite an existing tag, writes `SHA256SUMS.txt`, and targets the repository commit recorded in the manifest. `--dry-run` verifies without publishing. |
+| `generate-config-seed.sh` | Writes the reproducible `.config` seed (target, initramfs compression, curated package set, TurboACC/MaoFan/Tailscale selections, USTC APK mirror) consumed by `build-firmware`. |
+| `inject-firstboot-defaults.sh` | Installs the first-boot `uci-defaults` (LAN address, Wi-Fi enabled without a key, MaoFan default theme) into the prepared upstream tree. |
 | `check-image-size.sh` | Enforces the 26 MiB initramfs FIT limit and prints the flashing manifest. Called by `build-firmware` with `STRICT=1`. |
 | `check-format` | Python 3.8+ check: tracked text files for CRLF, missing final newline, missing files and trailing whitespace (patch context lines excluded). |
 | `check-links` | Python 3.8+ check: relative Markdown links and anchors in tracked documentation, rejecting targets outside the repository. |

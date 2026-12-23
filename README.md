@@ -3,10 +3,12 @@
 ![CI](https://github.com/HughZadora/openwrt-ax3000t-an8855/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0-blue.svg)
 
-Build reproducible OpenWrt firmware for the Xiaomi Mi Router AX3000T with the
-AN8855 switch variant. The project produces a single-UBI firmware target for
-stock U-Boot, includes Tailscale in the image, and publishes OpenClash as a
-separate package so the initramfs remains within the bootloader limit.
+Build reproducible OpenWrt mainline firmware for the Xiaomi Mi Router AX3000T
+with the AN8855 switch variant. The project produces a single-UBI firmware
+target for stock U-Boot, includes Tailscale and its community LuCI app, the
+TurboACC LuCI app, and the MaoFan theme/dashboard as the default theme, and
+publishes OpenClash as a separate package so the initramfs remains within the
+bootloader limit.
 
 ## Important warning
 
@@ -18,31 +20,32 @@ verify the exact hardware before proceeding.
 
 ## Supported builds
 
-One repository control branch (`main`) selects between two upstream
-source channels, which are inputs -- not long-lived repository branches:
+One repository control branch (`main`) builds one upstream source channel:
+OpenWrt `main`. The channel is an input, not a long-lived repository branch.
 
 | Channel | Upstream branch | Target handling |
 | --- | --- | --- |
 | `main` | OpenWrt `main` | Applies the repository AN8855 patch set (`patches/main/`) at the exact SHA recorded in `patches/VERIFIED_COMMIT` (static recovery lock). |
-| `openwrt-24.10` | OpenWrt `openwrt-24.10` | Applies the adapted repository AN8855 patch set (`patches/24.10/`) at the resolved branch SHA. |
 
-Upstream provides the AN8855 switch driver on both channels but no
-single-UBI board target, so the board target stays a downstream delta on
-both (see `patches/README.md` for the ownership ledger).
+Upstream provides the AN8855 switch driver but no single-UBI board target, so
+the board target stays a downstream delta (see `patches/README.md` for the
+ownership ledger). The former `openwrt-24.10` channel was retired.
 
 > **Note:** `main`-channel builds are OpenWrt snapshots by design: they
 > compile upstream OpenWrt `main` at the locked SHA, which is why the
 > version string is a snapshot. After flashing, LuCI and
 > `/etc/openwrt_release` report `SNAPSHOT rXXXX` instead of a stable
 > version number -- this is expected, not a flash failure.
-> Snapshot is the default because the AN8855 switch support and related
-> Filogic fixes are newest there; the `openwrt-24.10` channel is older but
-> reports a stable version string. See the
-> [development guide](docs/development/guide.md) for the tradeoff.
+> Snapshot is the only supported channel because the AN8855 switch support
+> and related Filogic fixes are newest on `main`. See the
+> [development guide](docs/development/guide.md) for details.
 
-The build includes Tailscale, LuCI, `luci-compat`, networking and diagnostic
-packages, WireGuard, QoS modules, zram, and a curated filesystem/module set.
-OpenClash is built separately as a standalone package.
+The build includes Tailscale, `luci-app-tailscale-community`, the TurboACC
+LuCI application, the MaoFan theme and dashboard (MaoFan is the default LuCI
+theme), LuCI, `luci-compat`, networking and diagnostic packages, WireGuard,
+QoS modules, zram, and a curated filesystem/module set. OpenClash is built
+separately as a standalone package. APK distfeeds use the USTC OpenWrt
+snapshot mirror by default.
 
 ## Quick start
 
@@ -50,8 +53,10 @@ OpenClash is built separately as a standalone package.
 
 - Linux x86_64 or WSL2
 - At least 8 GB RAM and 80 GB free disk space
-- Bash, Git, Python 3.8+ (repository validation checks), and a working OpenWrt
-  build environment
+- Bash, Git, curl, Python 3.8+ (repository validation checks), and a working
+  OpenWrt build environment
+- Network access during preparation for upstream feeds, the MaoFan feed and the
+  TurboACC setup script
 - Optional proxy for domestic downloads:
   `export ALL_PROXY=socks5h://host:port`
 
@@ -61,15 +66,19 @@ OpenClash is built separately as a standalone package.
 git clone https://github.com/HughZadora/openwrt-ax3000t-an8855.git
 cd openwrt-ax3000t-an8855
 
-# Validate the channel contract without compiling (resolve, patch,
-# feeds, defconfig). Needs only git/patch/standard shell.
+# Validate the mainline contract without compiling (resolve, patch,
+# feeds, TurboACC setup, defconfig). Needs git/patch/curl/standard shell.
 ./scripts/build-firmware --channel main --prepare-only
 
 # Or run the full build (needs the OpenWrt toolchain; takes hours).
 ./scripts/build-firmware --channel main
 ```
 
-For the 24.10 channel, replace `main` with `openwrt-24.10`.
+Preparation runs the upstream TurboACC setup script in the source tree and
+adds the MaoFan package feed before seeding the configuration. The seed sets
+TurboACC, `luci-app-tailscale-community`, the MaoFan theme/dashboard packages
+and the USTC APK mirror; first-boot defaults activate MaoFan as the default
+theme.
 
 `scripts/build-firmware` is the single repository-native build entrypoint.
 Firmware is built locally; CI runs only the cheap project gates. Upstream
@@ -84,16 +93,13 @@ are collected under:
 
 ```text
 build/out-main/
-build/out-openwrt-24.10/
 ```
 
-Asset names carry the channel (`main-...`, `openwrt-24.10-...`). Each
-directory contains:
+Asset names carry the `main` prefix (`main-...`). The directory contains:
 
-- `<channel>-*-initramfs-factory.ubi` -- temporary RAM boot image;
-- `<channel>-*-squashfs-sysupgrade.bin` -- persistent sysupgrade image;
-- `<channel>-luci-app-openclash.*` -- OpenClash package (format follows the
-  channel package manager: `.apk` or `.ipk`);
+- `main-*-initramfs-factory.ubi` -- temporary RAM boot image;
+- `main-*-squashfs-sysupgrade.bin` -- persistent sysupgrade image;
+- `main-luci-app-openclash*.apk` -- OpenClash package;
 - `SHA256SUMS.txt`;
 - `build-manifest.json` -- channel, upstream branch, exact upstream SHA,
   repository SHA, timestamps.
@@ -123,13 +129,10 @@ ssh root@192.168.31.1 \
   'apk add /tmp/luci-app-openclash-* luci-compat'
 ```
 
-If the channel uses `opkg` (`.ipk` package), use `opkg install` instead of
-`apk add`.
-
 ## Repository layout
 
 ```text
-patches/                         Per-channel AN8855 deltas + ownership ledger
+patches/                         Mainline AN8855 delta + ownership ledger
 scripts/build-firmware           Repository-native build entrypoint
 scripts/publish-release          Publish locally built firmware as one release
 scripts/check-image-size.sh      Initramfs size validation
@@ -154,9 +157,8 @@ build/                           Ignored upstream source/build/output trees
 | Validate repository | `./scripts/repository-check` |
 | Check formatting and links | `./scripts/check-format && ./scripts/check-links` |
 | Enable the native commit hook | `git config core.hooksPath .githooks` |
-| Validate channel contract (no compile) | `./scripts/build-firmware --channel main --prepare-only` |
+| Validate mainline contract (no compile) | `./scripts/build-firmware --channel main --prepare-only` |
 | Full build | `./scripts/build-firmware --channel main` |
-| Build OpenWrt 24.10 | `./scripts/build-firmware --channel openwrt-24.10` |
 | Configure packages | `cd build/upstream-main && make menuconfig` |
 | Compile OpenClash | `cd build/upstream-main && make package/feeds/openclash/luci-app-openclash/compile V=s` |
 | Validate initramfs size | `STRICT=1 scripts/check-image-size.sh build/upstream-main/bin/targets/mediatek/filogic` |
@@ -171,15 +173,14 @@ is preferred.
 
 ```sh
 ./scripts/build-firmware --channel main
-./scripts/build-firmware --channel openwrt-24.10
 ./scripts/publish-release   # tag defaults to the current UTC month (vYY.MM)
 ```
 
-`scripts/publish-release` stages both channels' images, OpenClash packages
-and build manifests, writes `SHA256SUMS.txt`, and creates one immutable
-GitHub Release targeting the commit recorded in the build manifests. It
-refuses to overwrite an existing tag, and `--dry-run` verifies the inputs
-without publishing anything.
+`scripts/publish-release` stages the mainline images, OpenClash package and
+build manifest, writes `SHA256SUMS.txt`, and creates one immutable GitHub
+Release targeting the commit recorded in the build manifest. It refuses to
+overwrite an existing tag, and `--dry-run` verifies the inputs without
+publishing anything.
 
 A release means **built**, never physically accepted -- see the manual
 acceptance contract in the release notes before flashing anything.
@@ -206,6 +207,11 @@ The same policy runs in the `Commit policy` CI job. See the
 - The initramfs FIT image must remain at or below 26 MiB.
 - OpenClash is intentionally not included in the firmware image.
 - The standard AX3000T/MT7531 target is not interchangeable with this target.
+- Only the OpenWrt mainline snapshot channel is supported; `openwrt-24.10`
+  builds were retired.
+- TurboACC setup and the MaoFan feed are fetched from upstream `main` during
+  preparation; pin their upstream revisions if a fully frozen rebuild is
+  required.
 - OpenWrt source and build outputs are local ignored artifacts, not repository
   state.
 - Real household/office network topology and live router state belong to the private Homelab source of truth, not this public firmware repository.

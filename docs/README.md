@@ -8,8 +8,8 @@ documentation.
 
 | Area | Authoritative file | Owns |
 | --- | --- | --- |
-| Onboarding, flashing, build/release commands | [README.md](../README.md) | Product overview, supported channels, flashing sequence, common commands |
-| Development guide | [development/guide.md](development/guide.md) | Build environment, channel contract, troubleshooting, contribution workflow |
+| Onboarding, flashing, build/release commands | [README.md](../README.md) | Product overview, mainline channel, flashing sequence, common commands |
+| Development guide | [development/guide.md](development/guide.md) | Build environment, mainline contract, troubleshooting, contribution workflow |
 | Runtime configuration patterns | [operations/home-router.md](operations/home-router.md) | Generic PPPoE, modem access, Tailscale subnet routing, Wi-Fi and firewall patterns |
 | Device/firmware state and upgrade rules | [reference/router-state.md](reference/router-state.md) | Hardware facts, single-UBI layout, upgrade and recovery principles |
 | Delivery metrics and rebuild evidence | [reference/delivery-metrics.md](reference/delivery-metrics.md) | Delivery record, required vs passed checks, Standard evidence matrix |
