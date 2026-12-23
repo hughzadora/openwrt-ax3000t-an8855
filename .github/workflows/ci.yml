@@ -106,7 +106,7 @@ jobs:
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews" > "$RUNNER_TEMP/reviews.json"
           gh api "repos/$GITHUB_REPOSITORY/contents/standard-evidence.json?ref=$HEAD_SHA" \
             -H 'accept: application/vnd.github.raw' > "$RUNNER_TEMP/standard-evidence.json"
-          printf '%s\n' '${{ toJSON(needs) }}' | jq -c '[.gates.result as $g | {name:"gates",conclusion:(if $g == "success" then "SUCCESS" else "FAILURE" end)}, .commit-policy.result as $c | {name:"commit-policy",conclusion:(if $c == "success" then "SUCCESS" else "FAILURE" end)}]' > "$RUNNER_TEMP/prereqs.json"
+          printf '%s\n' '${{ toJSON(needs) }}' | jq -c 'to_entries | map(.key as $n | {name: $n, conclusion: (if .value.result == "success" then "SUCCESS" else "FAILURE" end)})' > "$RUNNER_TEMP/prereqs.json"
       # The PR head supplies the Standard adapter and its pinned toolchain, so
       # its own evidence is evaluated against its own implementation. No token,
       # secret or credential is present in this step's environment.
