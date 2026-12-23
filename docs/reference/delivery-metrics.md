@@ -86,5 +86,14 @@ the verified archive SHA-256 is
   warnings for unrelated packages during feed indexing; requested package
   selections and the stable prepare contract nevertheless passed. The pinned
   TurboACC setup script clones its default branch internally, so copied payload
-  files can drift independently of its pinned script revision. A full firmware
+  files can drift independently of its pinned script revision.
+- The first full stable compile failed in `target/linux/compile`. TurboACC's
+  kernel hack adds `NF_CONNTRACK_CHAIN_EVENTS` (depends on
+  `NF_CONNTRACK_EVENTS`) without a default, and the selected
+  `kmod-nf-conntrack-netlink` package forces `CONFIG_NF_CONNTRACK_EVENTS=y`
+  through Kernel-Config, overriding the generic config's `is not set`. The
+  child symbol then appears as a new prompt and the kernel's non-interactive
+  `syncconfig` aborts on it. `scripts/build-firmware` now declares the symbol
+  off in `target/linux/generic/config-6.12` after the TurboACC setup, which
+  keeps plain flow-offloading on the upstream conntrack path. A full firmware
   compile and physical flash acceptance remain outstanding.

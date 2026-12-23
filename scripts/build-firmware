@@ -188,6 +188,21 @@ log "installing TurboACC setup script (revision $TURBOACC_SHA)"
 [ -f "$SOURCE_DIR/package/turboacc/luci-app-turboacc/Makefile" ] || \
     die "TurboACC package missing after setup"
 
+# TurboACC's kernel hack adds `NF_CONNTRACK_CHAIN_EVENTS` (depends on
+# NF_CONNTRACK_EVENTS), but ships no default for it. Upstream stable 25.12
+# turns NF_CONNTRACK_EVENTS on anyway: the selected kmod-nf-conntrack-netlink
+# package forces it through Kernel-Config, overriding the generic config. The
+# then-visible child symbol would be a new prompt, and the kernel's
+# non-interactive syncconfig aborts on it. Declaring it off keeps plain
+# flow-offloading on the upstream conntrack path. The fullconenat and
+# shortcut-fe engines set it to y in their own KCONFIG when they are selected.
+kernel_cfg="$SOURCE_DIR/target/linux/generic/config-6.12"
+if ! grep -q '^CONFIG_NF_CONNTRACK_CHAIN_EVENTS' "$kernel_cfg" \
+    && ! grep -q '^# CONFIG_NF_CONNTRACK_CHAIN_EVENTS is not set$' "$kernel_cfg"; then
+    printf '# CONFIG_NF_CONNTRACK_CHAIN_EVENTS is not set\n' >> "$kernel_cfg"
+    log "declared TurboACC's NF_CONNTRACK_CHAIN_EVENTS off for non-interactive kconfig"
+fi
+
 log "seeding configuration"
 make defconfig >/dev/null || die "initial defconfig failed"
 bash "$ROOT/scripts/generate-config-seed.sh" || die "config seed failed"
