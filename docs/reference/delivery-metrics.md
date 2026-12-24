@@ -29,14 +29,15 @@ structural map and recovery evidence.
 
 | Check or artifact | Result | Evidence |
 | --- | --- | --- |
-| Stable preparation and full build | PASS | Clean stable source at repo commit `a8348eb`; kernel, images, OpenClash APK, manifest and checksums were produced. Initramfs factory image is 24,379,392 bytes and passes the 26 MiB gate. |
-| Build artifacts | PASS | `build/out-stable/` contains factory UBI, sysupgrade image, `stable-luci-app-openclash-0.48.002.apk`, `build-manifest.json` and `SHA256SUMS.txt`; build manifest repository SHA is `a8348ebbf33eebde03fc08bba4d20356840be4f6`. |
+| Stable preparation and full build | PASS | Clean stable source at repo commit `1d6be50`; kernel, images, OpenClash APK, manifest and checksums were produced. Initramfs FIT is 22,625,008 bytes and passes the 26 MiB gate. |
+| Build artifacts | PASS | `build/out-stable/` contains factory UBI, sysupgrade image, `stable-luci-app-openclash-0.48.002.apk`, `build-manifest.json` and `SHA256SUMS.txt`; build manifest repository SHA is `1d6be50eb48111c184531f8e043f0a9d1c498f13`. All three `SHA256SUMS.txt` entries verify. |
 | SemVer release implementation | PASS | `scripts/publish-release` requires SemVer 2.0.0 `vMAJOR.MINOR.PATCH`, rejects malformed tags before staging, supports prerelease/build metadata, and treats tags/releases as immutable. Tag validation cases were exercised locally. |
 | v0.1.0 GitHub Release | PASS | [Release](https://github.com/hughzadora/openwrt-ax3000t-an8855/releases/tag/v0.1.0) is immutable, targets build commit `a8348ebbf33eebde03fc08bba4d20356840be4f6`, and includes both firmware images, OpenClash APK, manifest and checksums. All downloaded assets pass `SHA256SUMS.txt`. |
-| Whole-product rebuild gate | PASS | Candidate `2ba5c6c` covers all 28 baseline paths and retires 24 legacy blobs; all six rebuild-gate tests passed. |
+| v0.1.1 GitHub Release | PASS | [Release](https://github.com/hughzadora/openwrt-ax3000t-an8855/releases/tag/v0.1.1) targets build commit `1d6be50eb48111c184531f8e043f0a9d1c498f13` and contains both firmware images, the OpenClash APK, `manifest-stable.json` and `SHA256SUMS.txt`. Published under an explicit Owner waiver of the missing independent review. |
+| Whole-product rebuild gate | PASS | Candidate `1d6be50` covers all 28 baseline paths and retires 24 legacy blobs; all six rebuild-gate tests passed. |
 | Fallback recovery tag | PASS | Annotated `fallback/rebuild-2026-12-24` pushed and verified from a fresh clone to baseline `d9c70f5faf5744908b80d2501abfc7133c293661`. |
-| Independent review | UNVERIFIED | Requires an actual GitHub approval from a reviewer other than the PR author, bound to the final exact head SHA. |
-| Hosted CI | PASS | PR #2 head `7f36ca7d0fc07d14b842d0a1a4261cc9f76ac485`: Commit policy, Project validation, Pull Request contract, Repository gates, Rill Standard acceptance and Semgrep all passed. |
+| Independent review | UNVERIFIED (Owner-waived) | PR #6 was merged by the repository owner with no GitHub review record: the reviews API returned none and `reviewDecision` is empty. The Owner explicitly waived this outcome on 2026-12-24 to release `v0.1.1`; no approval evidence exists. |
+| Hosted CI | PASS | PR #6 head `1d6be50eb48111c184531f8e043f0a9d1c498f13`: Commit policy, Project validation, Pull Request contract, Repository gates, Rill Standard acceptance and Semgrep all passed. |
 
 ### Rill Standard outcome matrix
 
@@ -51,14 +52,14 @@ structural map and recovery evidence.
 | PR body contract | `Summary` and `Validation` headings; no mandatory Issue reference | `scripts/pull-request-check`; `.github/workflows/pull-request.yml` | PASS |
 | Delivery metrics | Required metrics and complete 17-outcome map | This file; `standard-evidence.json` | PASS |
 | Hook safety | Native commit hook delegates to commitlint | `.githooks/commit-msg`; `commitlint.config.mjs` | PASS |
-| Build/release behavior | Stable v25.12.7 build and SemVer immutable release entrypoints | Release `v0.1.0` targets `a8348ebbf33eebde03fc08bba4d20356840be4f6`; downloaded assets pass SHA-256 verification | PASS |
+| Build/release behavior | Stable v25.12.7 build and SemVer immutable release entrypoints | Clean build at `1d6be50` produced verified artifacts; Release `v0.1.0` targets `a8348ebbf33eebde03fc08bba4d20356840be4f6` and its downloaded assets pass SHA-256 verification | PASS |
 | Recovery and limitations | Annotated fallback tag on replaced baseline and documented recovery command | `fallback/rebuild-2026-12-24`; fresh-clone resolution to `d9c70f5faf5744908b80d2501abfc7133c293661` | PASS |
 | Rill Standard toolchain | Immutable v0.1.42 archive integrity in `bun.lock`; installed with pinned Bun | `package.json`; `bun.lock`; this file | PASS |
 | External plugin delivery | Pinned OpenWrt feeds and TurboACC setup in stable preparation | Stable prepare-only result and build manifest | PASS |
 | Core toolchain | Canonical v0.1.42 pins recorded; host deviations stated without claiming installation | `standard-evidence.json`; host inventory and this file | PASS |
-| Rebuild structure | Whole-product baseline/candidate tree gate and failure tests | Candidate `2ba5c6c`; 28 baseline paths covered; 24 legacy blobs retired; six tests passed | PASS |
-| Independent review | Exact-head approval from a non-author reviewer | GitHub review state and `scripts/standard-acceptance.mjs` | UNVERIFIED |
-| Hosted CI | Repository gates and commit policy pass on exact pushed candidate | PR #2 head `7f36ca7d0fc07d14b842d0a1a4261cc9f76ac485`; all six hosted checks passed | PASS |
+| Rebuild structure | Whole-product baseline/candidate tree gate and failure tests | Candidate `1d6be50`; 28 baseline paths covered; 24 legacy blobs retired; six tests passed | PASS |
+| Independent review | Exact-head approval from a non-author reviewer | No GitHub review record for PR #6 head `1d6be50`; owner merged without one | UNVERIFIED |
+| Hosted CI | Repository gates and commit policy pass on exact pushed candidate | PR #6 head `1d6be50eb48111c184531f8e043f0a9d1c498f13`; all six hosted checks passed | PASS |
 
 ### Gate and recovery limits
 
@@ -84,6 +85,14 @@ structural map and recovery evidence.
   kernel hack enabled `NF_CONNTRACK_CHAIN_EVENTS` without its dependency, while
   package Kernel-Config forced `CONFIG_NF_CONNTRACK_EVENTS=y`. The build input
   now declares the child symbol off after setup, retaining upstream plain flow
-  offloading. A clean build then completed at `a8348eb`.
+  offloading. Clean builds completed at `a8348eb` and again at `1d6be50` for
+  the v0.1.1 candidate.
+- PR #6 (`1d6be50`) was merged by the repository owner without a GitHub review
+  record. Hosted checks passed, but the Standard's exact-head non-author
+  approval outcome remains UNVERIFIED. On 2026-12-24 the Owner explicitly
+  authorized releasing `v0.1.1` without it; the waiver is recorded here and the
+  outcome is not reported as satisfied.
 - Physical flashing and recovery acceptance remain outstanding. Built images
-  establish compilation, not device behaviour.
+  establish compilation, not device behaviour. In particular, the open
+  first-boot setup Wi-Fi and the ttyd/UPnP shutdown are verified only by unit
+  tests and packaged-script inspection, not on hardware.
