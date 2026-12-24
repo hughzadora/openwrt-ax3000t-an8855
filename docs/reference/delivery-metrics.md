@@ -33,10 +33,10 @@ structural map and recovery evidence.
 | Build artifacts | PASS | `build/out-stable/` contains factory UBI, sysupgrade image, `stable-luci-app-openclash-0.48.002.apk`, `build-manifest.json` and `SHA256SUMS.txt`; build manifest repository SHA is `1d6be50eb48111c184531f8e043f0a9d1c498f13`. All three `SHA256SUMS.txt` entries verify. |
 | SemVer release implementation | PASS | `scripts/publish-release` requires SemVer 2.0.0 `vMAJOR.MINOR.PATCH`, rejects malformed tags before staging, supports prerelease/build metadata, and treats tags/releases as immutable. Tag validation cases were exercised locally. |
 | v0.1.0 GitHub Release | PASS | [Release](https://github.com/hughzadora/openwrt-ax3000t-an8855/releases/tag/v0.1.0) is immutable, targets build commit `a8348ebbf33eebde03fc08bba4d20356840be4f6`, and includes both firmware images, OpenClash APK, manifest and checksums. All downloaded assets pass `SHA256SUMS.txt`. |
-| v0.1.1 GitHub Release | NOT PUBLISHED | No `v0.1.1` release or tag exists yet; publication requires a passed strict acceptance gate, which is blocked on independent review. |
+| v0.1.1 GitHub Release | PASS | [Release](https://github.com/hughzadora/openwrt-ax3000t-an8855/releases/tag/v0.1.1) targets build commit `1d6be50eb48111c184531f8e043f0a9d1c498f13` and contains both firmware images, the OpenClash APK, `manifest-stable.json` and `SHA256SUMS.txt`. Published under an explicit Owner waiver of the missing independent review. |
 | Whole-product rebuild gate | PASS | Candidate `1d6be50` covers all 28 baseline paths and retires 24 legacy blobs; all six rebuild-gate tests passed. |
 | Fallback recovery tag | PASS | Annotated `fallback/rebuild-2026-12-24` pushed and verified from a fresh clone to baseline `d9c70f5faf5744908b80d2501abfc7133c293661`. |
-| Independent review | UNVERIFIED | PR #6 was merged by the repository owner with no GitHub review record: the reviews API returned none and `reviewDecision` is empty. No exact-head non-author approval exists. |
+| Independent review | UNVERIFIED (Owner-waived) | PR #6 was merged by the repository owner with no GitHub review record: the reviews API returned none and `reviewDecision` is empty. The Owner explicitly waived this outcome on 2026-12-24 to release `v0.1.1`; no approval evidence exists. |
 | Hosted CI | PASS | PR #6 head `1d6be50eb48111c184531f8e043f0a9d1c498f13`: Commit policy, Project validation, Pull Request contract, Repository gates, Rill Standard acceptance and Semgrep all passed. |
 
 ### Rill Standard outcome matrix
@@ -89,8 +89,9 @@ structural map and recovery evidence.
   the v0.1.1 candidate.
 - PR #6 (`1d6be50`) was merged by the repository owner without a GitHub review
   record. Hosted checks passed, but the Standard's exact-head non-author
-  approval outcome remains UNVERIFIED, so strict acceptance and the `v0.1.1`
-  release are blocked rather than waived.
+  approval outcome remains UNVERIFIED. On 2026-12-24 the Owner explicitly
+  authorized releasing `v0.1.1` without it; the waiver is recorded here and the
+  outcome is not reported as satisfied.
 - Physical flashing and recovery acceptance remain outstanding. Built images
   establish compilation, not device behaviour. In particular, the open
   first-boot setup Wi-Fi and the ttyd/UPnP shutdown are verified only by unit

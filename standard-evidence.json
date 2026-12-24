@@ -235,7 +235,7 @@
     "independent-review": {
       "status": "UNVERIFIED",
       "implementation": "GitHub approval from a reviewer other than the PR author, bound to the exact candidate SHA",
-      "verification": "PR #6 was merged by the repository owner without any GitHub review record: reviews API returned none and reviewDecision is empty. No exact-head non-author approval exists",
+      "verification": "PR #6 was merged by the repository owner without any GitHub review record: reviews API returned none and reviewDecision is empty. No exact-head non-author approval exists. The Owner explicitly waived this outcome on 2026-12-24 to publish v0.1.1; it is not satisfied evidence",
       "evidence": [
         "scripts/standard-acceptance.mjs",
         "docs/reference/delivery-metrics.md"
