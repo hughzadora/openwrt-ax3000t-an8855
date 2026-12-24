@@ -11,18 +11,19 @@ the verified archive SHA-256 is
 
 | Metric | Value |
 | --- | --- |
-| Elapsed time | Not measured; delivery is still in progress |
+| Elapsed time | Not measured |
 | Accepted features | Stable OpenWrt v25.12.7 build contract and AN8855 single-UBI patch; pinned feeds and TurboACC setup; OpenClash APK build; TurboACC, MaoFan, Tailscale, ttyd and UPnP defaults; upstream acknowledgements; Rill Standard v0.1.42 pin; commitlint integration; draft/acceptance evidence gates; SemVer release contract; Chinese README mirror; rebuild evidence gate implementation |
 | Retries | 1 changed-hypothesis repair; no repeated same-cause repair attempts |
 | Rework | 3 candidate refinements after review and Owner corrections |
 | Owner interventions | 5 direct instructions/corrections, including stable channel, requested packages, Rill v0.1.42 rebuild, SemVer v0.1.0 release and Chinese README |
-| Required outcomes | 17 Standard outcomes: 15 currently PASS and 2 UNVERIFIED; no failures recorded |
+| Required outcomes | 17 Standard outcomes: 15 PASS and 2 external outcomes UNVERIFIED for strict acceptance; no failures recorded |
 | Maintenance burden | Medium: one pinned Node governance dependency set, Standard evidence adapters and tests; firmware build dependencies remain separate |
 
-The candidate has not completed local verification, fallback checkpoint
-verification, release publication or final hosted CI. This record is updated
-only with observed results; see [rebuild-evidence.md](rebuild-evidence.md) for
-the baseline inventory, structural map and recovery plan.
+The candidate passed local repository/rebuild gates and hosted CI, and PR #2
+was merged. Release `v0.1.0` was published and its downloaded assets were
+verified against the release checksum file. See
+[rebuild-evidence.md](rebuild-evidence.md) for the baseline inventory,
+structural map and recovery evidence.
 
 ### Checks and artifacts observed so far
 
@@ -31,11 +32,11 @@ the baseline inventory, structural map and recovery plan.
 | Stable preparation and full build | PASS | Clean stable source at repo commit `a8348eb`; kernel, images, OpenClash APK, manifest and checksums were produced. Initramfs factory image is 24,379,392 bytes and passes the 26 MiB gate. |
 | Build artifacts | PASS | `build/out-stable/` contains factory UBI, sysupgrade image, `stable-luci-app-openclash-0.48.002.apk`, `build-manifest.json` and `SHA256SUMS.txt`; build manifest repository SHA is `a8348ebbf33eebde03fc08bba4d20356840be4f6`. |
 | SemVer release implementation | PASS | `scripts/publish-release` requires SemVer 2.0.0 `vMAJOR.MINOR.PATCH`, rejects malformed tags before staging, supports prerelease/build metadata, and treats tags/releases as immutable. Tag validation cases were exercised locally. |
-| v0.1.0 GitHub Release | NOT PUBLISHED | No release publication or remote asset verification is recorded. The requested release must target the build manifest commit and contain the built images, OpenClash APK, manifest and checksums. |
+| v0.1.0 GitHub Release | PASS | [Release](https://github.com/hughzadora/openwrt-ax3000t-an8855/releases/tag/v0.1.0) is immutable, targets build commit `a8348ebbf33eebde03fc08bba4d20356840be4f6`, and includes both firmware images, OpenClash APK, manifest and checksums. All downloaded assets pass `SHA256SUMS.txt`. |
 | Whole-product rebuild gate | PASS | Candidate `2ba5c6c` covers all 28 baseline paths and retires 24 legacy blobs; all six rebuild-gate tests passed. |
 | Fallback recovery tag | PASS | Annotated `fallback/rebuild-2026-12-24` pushed and verified from a fresh clone to baseline `d9c70f5faf5744908b80d2501abfc7133c293661`. |
 | Independent review | UNVERIFIED | Requires an actual GitHub approval from a reviewer other than the PR author, bound to the final exact head SHA. |
-| Hosted CI | UNVERIFIED | Requires a hosted run for the final pushed PR #2 head. |
+| Hosted CI | PASS | PR #2 head `7f36ca7d0fc07d14b842d0a1a4261cc9f76ac485`: Commit policy, Project validation, Pull Request contract, Repository gates, Rill Standard acceptance and Semgrep all passed. |
 
 ### Rill Standard outcome matrix
 
@@ -50,14 +51,14 @@ the baseline inventory, structural map and recovery plan.
 | PR body contract | `Summary` and `Validation` headings; no mandatory Issue reference | `scripts/pull-request-check`; `.github/workflows/pull-request.yml` | PASS |
 | Delivery metrics | Required metrics and complete 17-outcome map | This file; `standard-evidence.json` | PASS |
 | Hook safety | Native commit hook delegates to commitlint | `.githooks/commit-msg`; `commitlint.config.mjs` | PASS |
-| Build/release behavior | Stable v25.12.7 build and SemVer immutable release entrypoints | Build artifacts at `a8348eb`; `scripts/build-firmware`; `scripts/publish-release` | PASS |
+| Build/release behavior | Stable v25.12.7 build and SemVer immutable release entrypoints | Release `v0.1.0` targets `a8348ebbf33eebde03fc08bba4d20356840be4f6`; downloaded assets pass SHA-256 verification | PASS |
 | Recovery and limitations | Annotated fallback tag on replaced baseline and documented recovery command | `fallback/rebuild-2026-12-24`; fresh-clone resolution to `d9c70f5faf5744908b80d2501abfc7133c293661` | PASS |
 | Rill Standard toolchain | Immutable v0.1.42 archive, npm SRI and verified SHA-256 | `package.json`; `package-lock.json`; this file | PASS |
 | External plugin delivery | Pinned OpenWrt feeds and TurboACC setup in stable preparation | Stable prepare-only result and build manifest | PASS |
 | Core toolchain | Canonical v0.1.42 pins recorded; host deviations stated without claiming installation | `standard-evidence.json`; host inventory and this file | PASS |
 | Rebuild structure | Whole-product baseline/candidate tree gate and failure tests | Candidate `2ba5c6c`; 28 baseline paths covered; 24 legacy blobs retired; six tests passed | PASS |
 | Independent review | Exact-head approval from a non-author reviewer | GitHub review state and `scripts/standard-acceptance.mjs` | UNVERIFIED |
-| Hosted CI | Repository gates and commit policy pass on exact pushed candidate | `.github/workflows/ci.yml`; final PR #2 run | UNVERIFIED |
+| Hosted CI | Repository gates and commit policy pass on exact pushed candidate | PR #2 head `7f36ca7d0fc07d14b842d0a1a4261cc9f76ac485`; all six hosted checks passed | PASS |
 
 ### Gate and recovery limits
 
