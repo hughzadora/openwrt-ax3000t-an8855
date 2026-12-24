@@ -50,10 +50,11 @@ hardware variant, not a fork of OpenWrt. The repository control branch is
 downstream until upstream provides an equivalent target.
 
 The image includes LuCI, Tailscale and its community LuCI app, TurboACC, ttyd,
-UPnP, and the MaoFan theme/dashboard. Both Wi-Fi radios are enabled on first
-boot. Set a strong root password and configure WPA2/WPA3 encryption immediately
-before connecting clients; do not use an open wireless network. OpenClash is
-built as a separate APK so the initramfs remains within the bootloader limit.
+UPnP, and the MaoFan theme/dashboard. On first boot, OpenWrt advertises the
+open `OpenWrt` setup network so you can connect wirelessly after the wired flash
+and continue in LuCI. Set the root password and Wi-Fi encryption immediately.
+OpenClash is built as a separate APK so the initramfs remains within the
+bootloader limit.
 After first boot, LuCI reports OpenWrt `25.12.7`, not `SNAPSHOT`. Package
 selection is owned by [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh);
 first-boot defaults are owned by
@@ -198,14 +199,15 @@ reconfigure the device and that the recovery path is available before using it.
 Do not cross-flash directly between the stock dual-partition target and this
 single-UBI target.
 
-On first boot, connect over trusted wired LAN. The default LAN address is
-`192.168.31.1`; both Wi-Fi radios are enabled on first boot. Set a strong root
-password and configure Wi-Fi encryption and credentials before connecting any
-wireless clients. Keep ttyd and UPnP on the trusted LAN; do not expose them to WAN
-or an open wireless network. OpenClash is optional and installed separately from
-its APK. After any recovery or upgrade, confirm LAN access, WAN/link status, board
-identity and firmware version; reboot once to verify system and configuration
-persistence.
+On first boot, connect to the open `OpenWrt` Wi-Fi network from a device on the
+router's trusted physical LAN side, then open `http://192.168.31.1` in LuCI.
+Create a strong root password and configure WPA2/WPA3 credentials before normal
+use. The setup network has no Wi-Fi password, so nearby people may connect first;
+perform the wired flash in a trusted location and secure the router immediately.
+The first-boot defaults keep ttyd and UPnP disabled. OpenClash is optional and
+installed separately from its APK. After recovery or upgrade, confirm LAN access,
+WAN/link status, board identity and firmware version; reboot once to verify
+system and configuration persistence.
 
 ## Troubleshooting
 
@@ -244,8 +246,9 @@ SHA-256 against the build or Release checksum. If the vendor recovery procedure
 for this hardware is known and available, follow that procedure exactly; if not,
 stop and obtain hardware-specific instructions before writing. Once OpenWrt
 boots, confirm LAN access, WAN/link status, board identity and firmware version;
-then reboot once and confirm the system and configuration persist. Configure a
-root password and encrypted Wi-Fi before enabling wireless access.
+then reboot once and confirm the system and configuration persist. On the first
+boot, connect to the open `OpenWrt` setup network and secure root and Wi-Fi
+credentials immediately; ttyd and UPnP start disabled.
 
 The recovery principles and layout facts are maintained in
 [router-state.md](docs/reference/router-state.md). A successful build or
@@ -279,10 +282,9 @@ published, not that a router passed physical acceptance.
 ## Limitations
 
 - Only the OpenWrt stable `v25.12.7` channel is supported.
-- Wi-Fi radios are enabled by default at first boot. Secure the network before
-  connecting wireless clients; the default does not set private credentials.
-- The pinned TurboACC setup script clones its payload repository's default branch;
-  that nested payload is not fully pinned by this build contract.
+- First boot provides an open `OpenWrt` setup AP so wireless configuration is
+  immediately reachable after wired flashing. Secure root and Wi-Fi credentials
+  promptly; ttyd and UPnP remain disabled.
 - The pinned TurboACC setup script clones its payload repository's default branch;
   that nested payload is not fully pinned by this build contract.
 - Repository gates and `--prepare-only` do not prove a full firmware build or

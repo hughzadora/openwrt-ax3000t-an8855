@@ -23,7 +23,7 @@ The product entry point is [README.md](README.md); the documentation portal is
 | --- | --- | --- |
 | [scripts/build-firmware](scripts/build-firmware) | Single build entrypoint: resolve stable tag SHA, prepare patches/feeds/TurboACC/defconfig, compile, validate, record | Build or validate the firmware contract |
 | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) | Authoritative `.config` seed: target, compression, curated packages, optional OpenClash, TurboACC/MaoFan/Tailscale/ttyd/UPnP, USTC stable APK mirror | Change the baked-in package or mirror configuration |
-| [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) | Authoritative first-boot `uci-defaults`: LAN IP, enabled Wi-Fi radios, MaoFan default theme, LAN-only ttyd and UPnP | Change first-boot device defaults |
+| [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) | Authoritative first-boot `uci-defaults`: LAN IP, open Wi-Fi setup APs, MaoFan default theme, and ttyd/UPnP disabled until credentials are configured | Change first-boot device defaults |
 | [scripts/publish-release](scripts/publish-release) | Publish locally built stable artifacts as an immutable GitHub Release | Release verified local build outputs |
 | [scripts/check-image-size.sh](scripts/check-image-size.sh) | Enforce the 26 MiB initramfs FIT limit and print the flashing manifest | Check or tune image size |
 | [scripts/README.md](scripts/README.md) | Script contracts and boundaries | Find the right entrypoint |

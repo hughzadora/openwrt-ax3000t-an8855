@@ -143,11 +143,13 @@ channel is retired. `scripts/build-firmware` resolves the `v25.12.7` peeled
 commit, pins it in `patches/VERIFIED_COMMIT`, applies `patches/stable/`,
 installs pinned feeds (`kenzok8/small-package`, `tokisaki-galaxy/luci-app-tailscale-community`,
 `huladabang/luci-theme-maofan`), runs the pinned TurboACC setup script, and
-seeds TurboACC, `luci-app-tailscale-community`, `ttyd`, `luci-app-upnp`,
-MaoFan and the USTC stable APK mirror. First-boot defaults activate MaoFan and
-keep Wi-Fi radios enabled; they do not include private credentials. The factory
-preset enables ttyd and LAN UPnP, so set a strong root password and configure
-Wi-Fi encryption before connecting clients. Keep ttyd/UPnP on the trusted LAN.
+seeds TurboACC, `luci-app-tailscale-community`, ttyd, `luci-app-upnp`, MaoFan
+and the USTC stable APK mirror. First-boot defaults open the generated `OpenWrt`
+setup APs on LAN and set the address to `192.168.31.1`; they disable ttyd and
+UPnP until the user secures Wi-Fi. Connect after the wired flash, create a root
+password and configure WPA2/WPA3 credentials immediately. The setup AP is open,
+so nearby people may connect first; flash in a trusted location and secure it
+promptly.
 
 - `stable` builds report `OpenWrt 25.12.7` in LuCI / `/etc/openwrt_release`,
   not `SNAPSHOT rXXXX`.

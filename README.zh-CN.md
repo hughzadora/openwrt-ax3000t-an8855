@@ -49,8 +49,8 @@ factory UBI 容器。
 之前，AN8855 目标补丁和 DTS 由本仓库维护。
 
 固件包含 LuCI、Tailscale 及其社区 LuCI 应用、TurboACC、ttyd、UPnP 和 MaoFan
-主题/仪表盘。首次启动时两个 Wi-Fi 射频都会启用。连接客户端前，请立即设置强
-root 密码和 WPA2/WPA3 加密；不要使用开放无线网络。OpenClash 单独编译成 APK，以便
+主题/仪表盘。首次启动后会广播开放的 `OpenWrt` 配置 Wi-Fi，供你在有线刷机后连接
+并进入 LuCI 继续配置。请立即设置 root 密码和 WPA2/WPA3 Wi-Fi 密码。OpenClash 单独编译成 APK，以便
 initramfs 控制在 U-Boot 加载限制内。首次启动后，LuCI 显示 OpenWrt `25.12.7`，
 而不是 `SNAPSHOT`。软件包选择由
 [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) 负责；首次启动
@@ -176,11 +176,12 @@ AN8855 sysupgrade 镜像。
 `sysupgrade -n` 会丢弃原配置。使用前应确认能够重新配置设备，并准备好恢复路径。
 不要在原厂双分区目标与本单 UBI 目标之间直接交叉刷写。
 
-首次启动时通过可信有线 LAN 连接。默认 LAN 地址为 `192.168.31.1`，首次启动时
-两个 Wi-Fi 射频均已启用。连接无线客户端前，请立即设置强 root 密码和 WPA2/WPA3
-加密凭据；不要使用开放无线网络。ttyd 和 UPnP 应仅用于可信 LAN；不要把它们暴露到 WAN 或开放无线网络。OpenClash 是
-可选组件，需要从 APK 单独安装。恢复或升级后，检查 LAN 访问、WAN/链路状态、
-板型和固件版本；再重启一次，确认系统与配置能够持久保存。
+首次启动后，请在路由器所在可信环境连接开放的 `OpenWrt` Wi-Fi，然后访问
+`http://192.168.31.1`，进入 LuCI 设置强 root 密码和 WPA2/WPA3 无线凭据。
+该配置网络没有 Wi-Fi 密码，附近人员也可能先连接；请在可信地点通过有线刷机，
+并立即完成安全设置。首次启动默认关闭 ttyd 和 UPnP。OpenClash 是可选组件，需要
+从 APK 单独安装。恢复或升级后，检查 LAN 访问、WAN/链路状态、板型和固件版本；
+再重启一次，确认系统与配置能够持久保存。
 
 ## 常见故障
 
@@ -214,7 +215,8 @@ MAC 地址、私有 IP 规划、Tailscale 身份或本地用户名路径的日�
 或 Release 校验表核对 SHA-256。如果有适用于该硬件且已确认的厂商恢复流程，就
 严格按该流程操作；如果没有，先取得硬件专用说明再写入。OpenWrt 启动后，检查
 LAN 访问、WAN/链路状态、板型和固件版本；再重启一次，确认系统与配置能够持久
-保存。启用无线前先设置 root 密码和加密 Wi-Fi。
+保存。首次启动后连接开放的 `OpenWrt` 配置网络，并立即设置 root 密码及加密 Wi-Fi；
+ttyd 和 UPnP 默认关闭。
 
 恢复原则和布局事实维护在 [router-state.md](docs/reference/router-state.md)。构建
 成功或发布了 GitHub Release，都不能证明设备已通过实机刷写或恢复验收。
@@ -245,8 +247,8 @@ Release 还包含 `manifest-stable.json`，与三个构建产物一起校验。�
 ## 限制
 
 - 仅支持 OpenWrt 稳定版 `v25.12.7` 构建通道。
-- 首次启动时 Wi-Fi 射频默认启用。连接无线客户端前必须先保护网络；固件不会写入
-  私有网络凭据。
+- 首次启动会广播开放的 `OpenWrt` 配置 AP，方便有线刷机后立即无线连接。请尽快
+  设置 root 和 Wi-Fi 凭据；ttyd 与 UPnP 保持关闭。
 - 固定的 TurboACC 准备脚本会克隆其载荷仓库的默认分支；此构建契约没有完全
   固定该嵌套载荷。
 - 固定的 TurboACC 准备脚本会克隆其载荷仓库的默认分支；此构建契约没有完全
