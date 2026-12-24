@@ -1,291 +1,303 @@
 # OpenWrt AX3000T（AN8855）
 
-面向小米路由器 AX3000T **AN8855 交换机版本**的可复现 OpenWrt **稳定发行版**
-固件。它生成采用原厂 U-Boot 的单 UBI 镜像，内置 Tailscale、TurboACC、ttyd
-终端、UPnP、Tailscale 社区 LuCI 应用，并将 MaoFan 主题/仪表盘设为默认 LuCI
-主题；OpenClash 作为独立 `.apk` 包发布，以保持在 26 MiB initramfs FIT 限制
-之内。
+面向小米路由器 AX3000T **AN8855 交换机版本**的可复现 OpenWrt **稳定版**固件。
+本仓库为上游缺少的 AN8855 板级支持和单 UBI 布局提供下游补丁，并基于固定的
+OpenWrt `v25.12.7` 发行版构建。
 
 ![CI](https://github.com/hughzadora/openwrt-ax3000t-an8855/actions/workflows/ci.yml/badge.svg)
-![License](https://img.shields.io/badge/license-GPL--2.0-blue.svg)
+![许可证](https://img.shields.io/badge/license-GPL--2.0-blue.svg)
 [许可证](#许可证) · [文档门户](docs/README.md) ·
 [仓库索引](INDEX.md) · [开发指南](docs/development/guide.md) ·
 [English](README.md)
 
-English `README.md` is the authoritative version; this file is its Simplified
-Chinese mirror.
+English `README.md` is authoritative; this file is its Simplified Chinese mirror.
 
 ## 目录
 
-- [兼容性警告](#兼容性警告)
+- [兼容性与安全](#兼容性与安全)
 - [关于](#关于)
-- [环境要求](#环境要求)
-- [安装与首次构建](#安装与首次构建)
-- [功能与上游来源](#功能与上游来源)
-- [构建产物与刷写](#构建产物与刷写)
-- [配置约定](#配置约定)
-- [常用命令](#常用命令)
+- [准备构建环境](#准备构建环境)
+- [逐步构建](#逐步构建)
+- [检查和验证产物](#检查和验证产物)
+- [刷写与首次启动](#刷写与首次启动)
+- [常见故障](#常见故障)
+- [恢复流程](#恢复流程)
 - [发布](#发布)
+- [限制](#限制)
 - [仓库结构](#仓库结构)
 - [贡献与验证](#贡献与验证)
-- [限制](#限制)
 - [致谢](#致谢)
 - [文档](#文档)
 - [许可证](#许可证)
 
-## 兼容性警告
+## 兼容性与安全
 
-本固件**仅适用于 AX3000T AN8855 硬件版本**。请勿将其刷入其他 AX3000T 版本：
-AN8855 目标使用单 UBI 分区布局，而原厂目标使用双分区。刷错布局可能导致设备
-进入恢复模式或永久损坏路由器。操作前请核对具体硬件并准备好恢复路径。布局与
-升级规则见 [router-state.md](docs/reference/router-state.md)。
+本固件**仅适用于小米路由器 AX3000T AN8855 硬件版本**。AN8855 目标使用一个
+UBI 系统分区；普通 AX3000T 目标使用不同的双分区布局。两种布局的镜像不可互换。
+任何写入前都要确认硬件版本和当前分区布局。使用错误镜像或刷写中断可能导致
+路由器无法启动。
+
+原厂 U-Boot 对 initramfs FIT 内核镜像的加载上限为 26 MiB，构建会强制检查此
+限制。受限的是 `*-initramfs-kernel.bin` / FIT 文件；U-Boot 不会直接加载
+factory UBI 容器。
 
 ## 关于
 
-本仓库用于为一种特定硬件版本生成可复现的 OpenWrt 稳定固件：搭载 AN8855
-交换机的小米路由器 AX3000T。它作为下游构建契约维护，而不是 OpenWrt 的分叉：
-上游稳定发行版始终是基线，仅 AN8855 单 UBI 板级支持作为本地增量保留（见
-[patches/README.md](patches/README.md)）。真实家庭/办公网络拓扑和在线路由器
-状态属于私有 Homelab 仓库，不在此处保存。
+本仓库是针对一种 AX3000T 硬件版本的下游构建契约，并非 OpenWrt 分叉。仓库控制
+分支为 `main`，构建通道为 `stable`，两者含义不同。`stable` 固定到 OpenWrt
+`v25.12.7`，精确源码 SHA 记录在 `patches/VERIFIED_COMMIT`。在上游提供等效目标
+之前，AN8855 目标补丁和 DTS 由本仓库维护。
 
-## 环境要求
+固件包含 LuCI、Tailscale 及其社区 LuCI 应用、TurboACC、ttyd、UPnP 和 MaoFan
+主题/仪表盘。首次启动时 Wi-Fi 射频保持禁用。OpenClash 单独编译成 APK，以便
+initramfs 控制在 U-Boot 加载限制内。首次启动后，LuCI 显示 OpenWrt `25.12.7`，
+而不是 `SNAPSHOT`。软件包选择由
+[scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) 负责；首次启动
+默认值由 [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh)
+负责。真实家庭/办公网络拓扑和在线路由器状态属于私有 Homelab 仓库，不在此处保存。
 
-- Linux x86_64 或 WSL2
-- 至少 8 GB 内存和 80 GB 可用磁盘空间
-- Bash、Git、curl、Python 3.8+（仓库验证检查），以及可用的 OpenWrt 构建环境
-  （见[开发指南](docs/development/guide.md)）
-- 准备阶段需联网访问上游 feed、MaoFan feed 和 TurboACC 安装脚本
-- 国内下载可选代理：`export ALL_PROXY=socks5h://host:port`
+## 准备构建环境
 
-## 安装与首次构建
+- 使用 Linux x86_64。支持 WSL2；请把仓库和构建树放在 Linux 文件系统中，避免
+  放在 `/mnt/c` 等 Windows 挂载目录，以保证权限和 I/O 正常。
+- 至少需要 8 GB 内存和 80 GB 可用磁盘；完整构建建议 16 GB 内存和 150 GB 可用
+  空间。
+- 使用普通非 root 账户，通过 `sudo` 安装系统软件包。
+- 保持网络连接。准备阶段要获取 OpenWrt feeds 和固定版本的第三方源码；完整
+  构建还会下载并编译更多组件。
+- 如需代理，可在当前 shell 设置，例如
+  `export ALL_PROXY=socks5h://proxy-host:port`。不要把代理凭据提交到仓库。
+
+Debian 或 Ubuntu 可安装 OpenWrt 构建指南及本仓库使用的软件包：
+
+```sh
+sudo apt update
+sudo apt install -y build-essential clang flex bison g++ gawk gcc-multilib \
+  g++-multilib gettext git libncurses-dev libssl-dev python3 \
+  python3-setuptools curl rsync swig unzip zlib1g-dev file wget ccache
+```
+
+Arch Linux 软件包列表见[开发指南](docs/development/guide.md)。其他发行版请使用
+对应的软件包。构建入口还需要 `patch`、`make`、`gcc`、`curl`、`git`、常用 shell
+工具，以及系统提供时的 `nproc`。
+
+## 逐步构建
+
+克隆仓库并进入目录：
 
 ```sh
 git clone https://github.com/HughZadora/openwrt-ax3000t-an8855.git
 cd openwrt-ax3000t-an8855
+```
 
-# Validate the stable contract without compiling (resolve, patch, feeds,
-# TurboACC setup, defconfig). Needs git/patch/curl/make and standard shell;
-# preparation also runs the fetched OpenWrt feeds script.
+确认磁盘空间充足，并确认目标输出路径不包含以前构建的产物。默认源码和输出路径
+分别是 `build/upstream-stable`、`build/out-stable`；所有生成状态均被 Git 忽略。
+开始新构建时，请使用全新克隆，或通过 `--source-dir` 和 `--output-dir` 提供以前
+未用过的**绝对路径**（编译前脚本会切换到源码目录）。删除旧输出目录前，先检查
+并备份需要保留的内容。
+
+先运行准备阶段。它会解析固定源码、应用 AN8855 补丁和 DTS、获取并安装 feeds、
+准备 TurboACC、生成目标配置。此步骤可能需要较长时间并依赖网络，但不会编译固件：
+
+```sh
 ./scripts/build-firmware --channel stable --prepare-only
+```
 
-# Or run the full build (needs the OpenWrt toolchain; takes hours).
+成功时，输出以 `prepare-only: contract validated (resolve+prepare+defconfig),
+no compilation` 结束，并显示上游 SHA 和仓库 SHA。若准备失败，保留终端输出，先
+检查最早失败的命令再重试。仅通过准备检查不能作为刷写依据。
+
+然后编译固件和独立的 OpenClash APK：
+
+```sh
 ./scripts/build-firmware --channel stable
 ```
 
-`--prepare-only` 的预期结果为：`[build-firmware:stable] prepare-only:
-contract validated (resolve+prepare+defconfig), no compilation`，并显示解析出的
-上游 SHA 与仓库 SHA。不会生成固件镜像。
+首次完整构建可能耗时数小时。脚本会编译、检查 initramfs 大小和必要镜像文件，
+然后把产物与清单写入 `build/out-stable/`。成功后构建日志位于
+`build/out-stable/build.log`；构建失败时日志可能留在输出目录旁边，文件名为
+`build/out-stable-build.log`。
 
-上游源码和构建树位于被忽略的 `build/` 状态目录。首次完整构建可能耗时数小时，
-并需要大量磁盘空间。
+## 检查和验证产物
 
-## 功能与上游来源
+`build/out-stable/` 中预期包含：
 
-本仓库只有一个控制分支（`main`），选择一个上游源码通道：OpenWrt 稳定发行版
-`v25.12.7`，固定到 [patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT) 中的
-peeled 提交。上游提供了 AN8855 交换机驱动，但没有单 UBI 板级目标，因此
-[patches/stable/0001-add-an8855-target.patch](patches/stable/0001-add-an8855-target.patch)
-和共享 DTS 作为下游增量保留（见[补丁台账](patches/README.md)）。原有的主线
-snapshot 通道已退役。
+- `stable-*-initramfs-factory.ubi` — AN8855 单 UBI 转换流程使用的临时 RAM 启动镜像；
+- `stable-*-squashfs-sysupgrade.bin` — 持久化固件镜像；
+- `stable-luci-app-openclash*.apk` — 单独构建的 OpenClash 软件包；
+- `SHA256SUMS.txt` — 在干净输出目录中对上述三个产物计算的校验和；
+- `build-manifest.json` — 构建通道、上游标签和 SHA、feed SHA、仓库 SHA、构建时间
+  与产物名称；
+- `build.log` — 成功构建日志。
 
-| 能力 | 实现 | 权威来源 |
+检查文件是否存在，并在输出目录中验证清单里的校验和：
+
+```sh
+(
+  cd build/out-stable || exit 1
+  ls -lh stable-*-initramfs-factory.ubi \
+    stable-*-squashfs-sysupgrade.bin stable-luci-app-openclash*.apk \
+    SHA256SUMS.txt build-manifest.json
+  sha256sum -c SHA256SUMS.txt
+)
+```
+
+每一项都应显示 `OK`。构建脚本先生成校验和文件，再写构建清单并移动最终日志。
+因此，为了获得明确的验证结果，应使用全新输出目录；不要复用含旧文件或旧校验表
+的目录。校验失败时应停止并改用新的空目录重新构建，不要跳过校验。
+
+阅读 `build-manifest.json`，确认 `channel` 为 `stable`，上游 SHA 符合预期固定版本，
+仓库 SHA 是你准备构建的提交。GitHub Release 会单独生成校验和文件，覆盖暂存的
+Release 资产，其中包括 Release 清单。
+
+## 刷写与首次启动
+
+刷写前请通过有线以太网连接，并确认准确设备和当前布局。如果 OpenWrt 可以启动，
+检查板型和分区信息：
+
+```sh
+ubus call system board
+cat /proc/mtd
+```
+
+将板型信息和分区名称与文档中的 AN8855 目标对照。如果无法明确确认设备和布局，
+立即停止。先备份可恢复的配置，并记录镜像文件名和 SHA-256。遵循针对该设备和
+当前固件验证过的 initramfs 转换说明。不要从无关 AX3000T 指南复制通用强制
+`mtd` 命令。路由器确认启动到 AN8855 单 UBI initramfs 后，再按项目验证过的升级
+流程使用匹配的 AN8855 sysupgrade 镜像。
+
+`sysupgrade -n` 会丢弃原配置。使用前应确认能够重新配置设备，并准备好恢复路径。
+不要在原厂双分区目标与本单 UBI 目标之间直接交叉刷写。
+
+首次启动时通过可信有线 LAN 连接。默认 LAN 地址为 `192.168.31.1`，Wi-Fi 射频
+处于禁用状态。设置强 root 密码、配置 Wi-Fi 加密和凭据后，再启用 Wi-Fi。ttyd
+和 UPnP 应仅用于可信 LAN；不要把它们暴露到 WAN 或开放无线网络。OpenClash 是
+可选组件，需要从 APK 单独安装。恢复或升级后，检查 LAN 访问、WAN/链路状态、
+板型和固件版本；再重启一次，确认系统与配置能够持久保存。
+
+## 常见故障
+
+| 现象 | 检查项 | 安全处理 |
 | --- | --- | --- |
-| AN8855 单 UBI 目标 | `patches/stable/` + `patches/common/` | [patches/README.md](patches/README.md) |
-| TurboACC LuCI 应用 | 准备阶段运行固定版本的 `add_turboacc.sh`；flow offloading、BBR 拥塞控制与 fullcone NAT | [scripts/build-firmware](scripts/build-firmware) |
-| Tailscale 与 Tailscale 社区 LuCI 应用 | `tailscale` + `tokisaki-galaxy/luci-app-tailscale-community` | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) |
-| ttyd 终端与 UPnP IGD | `ttyd` / `luci-app-ttyd`、`miniupnpd-nftables` / `luci-app-upnp`；仅 LAN 可用并保留 UPnP `secure_mode` | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh), [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) |
-| MaoFan 默认主题/仪表盘 | `huladabang/luci-theme-maofan` feed；`luci-theme-maofan`、`luci-app-maofan`、`maofan-data`、`maofan-stun`；首次启动通过 UCI 启用 MaoFan | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh), [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) |
-| USTC 稳定版 APK 镜像 | `CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/releases/25.12.7"`，启用 `CONFIG_IMAGEOPT` 与 `CONFIG_VERSIONOPT` | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) |
-| OpenClash | 由 `kenzok8/small-package` 可选构建为独立 `stable-luci-app-openclash*.apk`，不烧录进镜像 | [scripts/build-firmware](scripts/build-firmware) |
+| `--prepare-only` 无法获取源码或 feed | 网络、DNS、代理和输出中第一个失败的 URL | 恢复网络或设置 `ALL_PROXY` 后重跑准备阶段；不要为绕过临时下载问题而更改源码锁定值。 |
+| 补丁 dry-run 失败或目标缺失 | 上游 SHA 和补丁错误上下文 | 停止操作。需要调查固定基线/补丁契约；不要强制应用补丁。 |
+| `feeds update` 或 TurboACC 准备失败 | 第一个网络或脚本错误、剩余磁盘空间 | 先解决报告的依赖或网络问题，再重跑准备阶段。保留错误输出用于诊断。 |
+| `make` 报缺少主机工具或内存/磁盘不足 | 可用内存、swap、磁盘空间和第一条编译错误 | 安装缺少的软件包，或用 `--jobs N` 降低并行数；释放空间后再重试。 |
+| initramfs 大小门禁失败 | `*-initramfs-kernel.bin` 大小及已选软件包 | 在受控构建配置中减少可选软件包后重建。刷写候选镜像不要使用 `STRICT=0`。 |
+| 缺少预期镜像或 OpenClash APK | 构建日志和选择的目标/配置 | 停止并检查最早的构建错误。切勿拿其他 AX3000T 分区布局的镜像替代。 |
+| `sha256sum -c` 失败 | 输出目录是否留有旧构建文件 | 保留目录用于诊断，并改用新的空输出路径重新构建。 |
+| 刷写后进入恢复模式或无法访问 | 镜像目标、当前布局、电源和有线连接 | 停止重复写入；按下方恢复章节确认设备状态。 |
 
-`stable` 构建在 LuCI / `/etc/openwrt_release` 中报告 `OpenWrt 25.12.7`，而不是
-`SNAPSHOT`。启用或使用 ttyd 终端前，请先通过可信有线 LAN 设置 root 密码。
-```mermaid
-flowchart LR
-    A[稳定版源码与固定 feed] --> B[准备与配置]
-    B --> C[编译固件和 OpenClash APK]
-    C --> D[校验镜像与校验和]
-    D --> E[发布不可变 GitHub Release]
-```
+更多构建诊断见[开发指南](docs/development/guide.md)。不要公开包含凭据、SSID、
+MAC 地址、私有 IP 规划、Tailscale 身份或本地用户名路径的日志。
 
+## 恢复流程
 
-## 构建产物与刷写
+根据设备的实际状态选择对应处理。如果硬件版本或分区布局未知，先停止写入并查明：
 
-固件镜像、OpenClash 软件包、校验和与构建清单输出到 `build/out-stable/`：
-
-- `stable-*-initramfs-factory.ubi` — 临时 RAM 启动镜像；
-- `stable-*-squashfs-sysupgrade.bin` — 持久 sysupgrade 镜像；
-- `stable-luci-app-openclash*.apk` — 可选 OpenClash 软件包；
-- `SHA256SUMS.txt`；
-- `build-manifest.json` — 通道、上游 tag/分支、精确上游 SHA、上游 feed SHA、
-  仓库 SHA 与时间戳。
-
-推荐顺序为先刷 initramfs，再刷持久 sysupgrade：
-
-```sh
-# From the stock/recovery system.
-scp build/out-stable/stable-*-initramfs-factory.ubi root@192.168.31.1:/tmp/
-ssh root@192.168.31.1 \
-  'set -- /tmp/stable-*-initramfs-factory.ubi; [ "$#" -eq 1 ] && [ -f "$1" ] || exit 1; mtd -f write "$1" ubi && reboot'
-
-# After the router boots the RAM system.
-scp build/out-stable/stable-*-squashfs-sysupgrade.bin root@192.168.31.1:/tmp/
-ssh root@192.168.31.1 \
-  'sysupgrade -n /tmp/stable-*-squashfs-sysupgrade.bin'
-```
-
-首次启动后，在将路由器接入不可信网络之前设置 root 密码并配置 Wi-Fi 加密。
-切勿在开放 Wi-Fi 或 WAN 上暴露 ttyd 或 UPnP。OpenClash 需单独安装：
-
-```sh
-scp build/out-stable/stable-luci-app-openclash*.apk root@192.168.31.1:/tmp/
-ssh root@192.168.31.1 'apk add /tmp/stable-luci-app-openclash*.apk luci-compat'
-```
-
-`sysupgrade -n` 会丢弃原有配置；使用前请确认目标镜像和恢复路径。
-
-## 配置约定
-
-配置由规范脚本生成，不在文档中重复维护为第二份真相来源：
-
-| 设置 | 权威文件 | 范围与默认值 | 重载/恢复 |
-| --- | --- | --- | --- |
-| 目标、压缩方式、包选择、USTC 稳定版 APK 镜像 | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) | 构建期 `.config.seed`；XZ initramfs、TurboACC、`luci-app-tailscale-community`、`ttyd`/`luci-app-ttyd`、`miniupnpd-nftables`/`luci-app-upnp`、MaoFan 软件包、`CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/releases/25.12.7"`；由 `make defconfig` 应用 | 重新运行 `./scripts/build-firmware --channel stable --prepare-only`；本地实验可在 `build/upstream-stable` 中执行 `make menuconfig` |
-| 首次启动 LAN IP、禁用 Wi-Fi、MaoFan 默认主题、ttyd 与 UPnP | [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) | 注入 `package/base-files/files/etc/uci-defaults/99-router-home-custom`；LAN `192.168.31.1`/24，Wi-Fi 射频在配置安全凭据前保持禁用，`luci.main.mediaurlbase='/luci-static/maofan'`，ttyd 在 `@lan` 端口 7681 启用，UPnP 在 `lan` 启用并保留 `secure_mode=1` | 首次启动时运行一次；可在设备上修改 UCI，或编辑 seed 脚本后重新构建 |
-| 上游稳定基线 | [patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT) | `scripts/build-firmware` 读取的 `v25.12.7` 精确 peeled 提交；`--upstream-sha` 只能重述该锁定值或发行标签，不能是任意提交 | 在补丁 dry-run 与通道构建成功后，通过评审提交推进锁定值 |
-
-seed 启用 `CONFIG_IMAGEOPT` 和 `CONFIG_VERSIONOPT`，使 `VERSION_REPO` 写入
-`/etc/apk/repositories.d/distfeeds.list`。OpenWrt 25.12 使用 `.apk` 软件包，
-而不是 `.ipk`/`opkg`。
-
-严禁在这些构建输入中写入真实 SSID、密码、PPPoE 凭据、Tailscale 身份或私有
-网络清单。通用运行时配置模式见 [home-router.md](docs/operations/home-router.md)。
-
-## 常用命令
-
-| 任务 | 命令 |
+| 设备状态 | 处理方式 |
 | --- | --- |
-| 验证仓库 | `./scripts/repository-check` |
-| 验证已提交的重建结构 | `node scripts/rebuild-gate.mjs` |
-| 检查格式与链接 | `./scripts/check-format && ./scripts/check-links` |
-| 启用原生提交钩子 | `git config core.hooksPath .githooks` |
-| 验证稳定契约（不编译） | `./scripts/build-firmware --channel stable --prepare-only` |
-| 完整构建 | `./scripts/build-firmware --channel stable` |
-| 配置软件包 | `cd build/upstream-stable && make menuconfig` |
-| 编译 OpenClash | `cd build/upstream-stable && make package/feeds/small_package/luci-app-openclash/compile V=s` |
-| 检查 initramfs 大小 | `STRICT=1 scripts/check-image-size.sh build/upstream-stable/bin/targets/mediatek/filogic` |
-| 发布版本 | `./scripts/publish-release --tag v0.1.0 --dry-run` 然后 `./scripts/publish-release --tag v0.1.0` |
+| 原厂固件、双分区布局 | 不要直接运行本项目的 sysupgrade 镜像。仅使用针对这台 AN8855 设备及当前原厂恢复状态验证过的 initramfs 转换流程。如果无法取得该流程或无法验证镜像，请停止并使用厂商恢复路径。 |
+| 已确认启动于 AN8855 单 UBI OpenWrt | 备份配置并保留已知可用的恢复途径。使用匹配的 AN8855 sysupgrade 镜像及项目升级流程；`-n` 表示配置会被清除。 |
+| 已确认启动于 AN8855 initramfs | 核对板型和镜像来源后，使用匹配的持久化 sysupgrade 镜像。任何一项无法确认时都不要写入。 |
+| 路由器无法正常启动 | 停止重复刷写。使用适用于准确硬件和当前状态的厂商/原厂恢复流程，或寻求硬件专用恢复支持。本仓库未定义通用按键时序或强制分区写入方法。 |
+
+每次尝试恢复前，先断开其他网络连接，使用已知正常的电源和有线以太网，并记录
+指示灯及当前启动/恢复画面，不要改写分区。确认准确型号、镜像文件名，并根据构建
+或 Release 校验表核对 SHA-256。如果有适用于该硬件且已确认的厂商恢复流程，就
+严格按该流程操作；如果没有，先取得硬件专用说明再写入。OpenWrt 启动后，检查
+LAN 访问、WAN/链路状态、板型和固件版本；再重启一次，确认系统与配置能够持久
+保存。启用无线前先设置 root 密码和加密 Wi-Fi。
+
+恢复原则和布局事实维护在 [router-state.md](docs/reference/router-state.md)。构建
+成功或发布了 GitHub Release，都不能证明设备已通过实机刷写或恢复验收。
 
 ## 发布
 
-固件在本地使用 `scripts/build-firmware` 构建，并通过 `scripts/publish-release`
-发布。自动 GitHub Actions 固件构建已退役：托管 CI 只运行轻量仓库门禁、提交
-策略和 PR 正文契约。
+固件在本地编译；GitHub Actions 只运行仓库门禁，不编译固件。验证构建结果后，先
+预览有明确版本号的 SemVer Release，再发布：
 
 ```sh
-./scripts/build-firmware --channel stable
-./scripts/publish-release --tag v0.1.0 --dry-run
-./scripts/publish-release --tag v0.1.0
+./scripts/publish-release --tag v1.2.3 --dry-run
+./scripts/publish-release --tag v1.2.3
 ```
 
-发布标签遵循 SemVer 2.0.0，格式为 `vMAJOR.MINOR.PATCH`，可带 `-PRERELEASE`
-和 `+BUILD` 后缀；必须显式提供 `--tag`，以便审慎选择版本。
-`scripts/publish-release` 会暂存稳定版镜像、OpenClash 软件包和构建清单，生成
-`SHA256SUMS.txt`，并创建一个指向构建清单中仓库提交的不可变 GitHub Release。
-带预发布标签的版本会作为 GitHub prerelease 发布。脚本拒绝已存在的标签或
-Release；`--dry-run` 仅验证输入而不发布。
-
-发布只证明**构建产物**，绝不证明已完成实机刷写验收。只刷入已通过 Release
-说明中人工验收清单的固件。
-
-## 仓库结构
-
-完整的选择性仓库路径与职责地图（含验证/发布入口）见 [INDEX.md](INDEX.md)。
-
-```text
-INDEX.md                         Repository index (path ownership map)
-README.md                        Product entry point
-README.zh-CN.md                  Simplified Chinese README mirror
-docs/                            Authoritative development/operations/reference docs
-docs/README.md                   Documentation portal and presentation contract
-patches/                         Stable AN8855 delta + ownership ledger
-scripts/build-firmware           Repository-native build entrypoint
-scripts/publish-release          Publish locally built firmware as one release
-scripts/generate-config-seed.sh  Authoritative .config seed
-scripts/inject-firstboot-defaults.sh  Authoritative first-boot UCI defaults
-scripts/check-format             Tracked text formatting check
-scripts/check-links              Relative Markdown link/anchor check
-scripts/repository-check         Combined project-native gate
-scripts/rebuild-gate.mjs         Whole-product rebuild structure gate
-docs/reference/rebuild-evidence.md  Rebuild evidence and recovery record
-.github/workflows/               Cheap hosted gates and PR contract
-.githooks/commit-msg             Native Git commit-msg hook
-build/                           Ignored upstream source/build/output trees
-```
-
-## 贡献与验证
-
-提交前请在本地运行项目原生仓库验证：
+发布脚本拒绝已存在的标签/Release，并以构建清单记录的仓库提交作为 Release 目标。
+Release 还包含 `manifest-stable.json`，与三个构建产物一起校验。将下载的资产放在
+一个全新目录中，然后运行：
 
 ```sh
-./scripts/repository-check
+(
+  cd /path/to/downloaded-release-assets || exit 1
+  sha256sum -c SHA256SUMS.txt
+)
 ```
 
-它会检查必需文件、Shell/Python 语法、可执行位、SHA 固定的外部 Actions、是否
-跟踪构建产物、格式（`scripts/check-format`）和相对 Markdown 链接
-（`scripts/check-links`）。
-
-提交遵循 Conventional Commits，正文必须包含非空的 `Why:` 与 `How:` 段落，
-由固定版本的 `@rill/standard` 强制。请先安装仓库治理依赖（与固件工具链分离），
-然后在每个克隆中启用原生钩子：
-
-```sh
-npm ci
-git config core.hooksPath .githooks
-```
-
-托管 CI 的 `Commit policy` 作业运行相同策略；PR 正文契约要求包含
-`## Summary` 与 `## Validation`。完整工作流见
-[开发指南](docs/development/guide.md)，Standard 证据矩阵见
-[delivery-metrics.md](docs/reference/delivery-metrics.md)。
+四项都应显示 `OK`。Release 只证明产物已构建并发布，不代表路由器通过实机验收。
 
 ## 限制
 
-- 仅支持 OpenWrt 稳定版 `v25.12.7` 通道；主线 snapshot 通道已退役。
-- TurboACC 安装脚本与 feed 提交固定在 `scripts/build-firmware` 中。上游安装
-  脚本内部会克隆其默认分支，因此复制的 TurboACC 载荷可能与固定的安装脚本
-  修订不一致。
-- 仓库门禁或 `--prepare-only` 不能证明完整固件编译及实机刷写验收。
-- 真实家庭/办公网络拓扑和在线路由器状态属于私有 Homelab 真相来源，不属于
-  这个公开固件仓库。
+- 仅支持 OpenWrt 稳定版 `v25.12.7` 构建通道。
+- 固定的 TurboACC 准备脚本会克隆其载荷仓库的默认分支；此构建契约没有完全
+  固定该嵌套载荷。
+- 仓库门禁和 `--prepare-only` 不能证明完整固件编译成功，也不能证明实机刷写/恢复
+  已通过验收。
+- 真实网络拓扑和在线路由器状态属于私有 Homelab 真相来源，不属于此公开仓库。
+
+## 仓库结构
+
+完整路径职责见 [INDEX.md](INDEX.md)。
+
+| 路径 | 用途 |
+| --- | --- |
+| `scripts/build-firmware` | 唯一受支持的构建入口 |
+| `scripts/publish-release` | 不可变 GitHub Release 发布脚本 |
+| `scripts/generate-config-seed.sh` | 构建期软件包与目标配置 |
+| `scripts/inject-firstboot-defaults.sh` | 首次启动设备默认值 |
+| `scripts/check-image-size.sh` | 26 MiB initramfs FIT 门禁 |
+| `patches/` | AN8855 下游增量与所有权台账 |
+| `docs/` | 开发、操作与硬件参考文档 |
+| `build/` | 被忽略的本地源码、构建与输出状态 |
+
+## 贡献与验证
+
+安装仓库治理工具并运行原生验证门禁：
+
+```sh
+npm ci
+./scripts/repository-check
+```
+
+门禁检查必需文件、脚本语法、固定 SHA 的 Actions、生成产物、格式和相对 Markdown
+链接。提交遵循 Conventional Commits，正文必须包含非空的 `Why:` 与 `How:`。在
+每个克隆中启用原生提交钩子：
+
+```sh
+git config core.hooksPath .githooks
+```
+
+PR 正文必须包含 `## Summary` 和 `## Validation`。托管检查验证 PR 提交，不会编译
+固件。贡献详情见[开发指南](docs/development/guide.md)。
 
 ## 致谢
 
-本固件基于以下上游工作构建：
-
-- [OpenWrt](https://github.com/openwrt/openwrt) — 基础系统、Filogic 目标与
-  AN8855 交换机驱动（稳定发行版 `v25.12.7`）
-- [kenzok8/small-package](https://github.com/kenzok8/small-package) —
-  可选 `luci-app-openclash` 及其他软件包
-- [mufeng05/turboacc](https://github.com/mufeng05/turboacc) — TurboACC 加速、
-  fullcone NAT 及内核/防火墙补丁
-- [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan)
-  — MaoFan LuCI 主题与仪表盘
-- [tokisaki-galaxy/luci-app-tailscale-community](https://github.com/tokisaki-galaxy/luci-app-tailscale-community)
-  — Tailscale 社区 LuCI 应用
-- [vernesong/OpenClash](https://github.com/vernesong/OpenClash) — 由
-  `small-package` feed 维护的 OpenClash 上游
+本固件基于 [OpenWrt](https://github.com/openwrt/openwrt)、
+[kenzok8/small-package](https://github.com/kenzok8/small-package)、
+[mufeng05/turboacc](https://github.com/mufeng05/turboacc)、
+[huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan)、
+[tokisaki-galaxy/luci-app-tailscale-community](https://github.com/tokisaki-galaxy/luci-app-tailscale-community)
+和 [vernesong/OpenClash](https://github.com/vernesong/OpenClash)。
 
 ## 文档
 
-- [文档门户](docs/README.md) — 权威归属、语言契约与呈现契约
-- [仓库索引](INDEX.md) — 路径职责地图
+- [文档门户](docs/README.md)
+- [仓库索引](INDEX.md)
 - [开发指南](docs/development/guide.md)
-- [路由器运维](docs/operations/home-router.md)
-- [路由器固件参考](docs/reference/router-state.md)
-- [交付指标与证据](docs/reference/delivery-metrics.md)
-- [补丁归属台账](patches/README.md)
-- [脚本入口说明](scripts/README.md)
+- [路由器操作配置](docs/operations/home-router.md)
+- [路由器固件与恢复参考](docs/reference/router-state.md)
+- [交付指标与重建证据](docs/reference/delivery-metrics.md)
+- [补丁所有权台账](patches/README.md)
+- [构建/发布脚本](scripts/README.md)
 
 ## 许可证
 
