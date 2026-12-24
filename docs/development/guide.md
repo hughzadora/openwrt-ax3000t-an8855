@@ -7,10 +7,11 @@ Authoritative owners for the facts this guide does not own:
 
 - documentation portal and presentation contract:
   [docs/README.md](../README.md)
+- repository index: [INDEX.md](../../INDEX.md)
 - onboarding and flashing: [README.md](../../README.md)
 - runtime configuration patterns: [home-router.md](../operations/home-router.md)
 - device/firmware state and upgrade rules: [router-state.md](../reference/router-state.md)
-- delivery metrics and rebuild evidence:
+- delivery metrics and Standard evidence:
   [delivery-metrics.md](../reference/delivery-metrics.md)
 - downstream patch ownership: [patches/README.md](../../patches/README.md)
 - build/release entrypoints: [scripts/README.md](../../scripts/README.md)
@@ -51,21 +52,22 @@ sudo pacman -S --needed base-devel gcc git ncurses openssl python3 curl rsync sw
 
 ### What `scripts/build-firmware` Does
 
-Single repository-native build entrypoint (`--channel main` only):
+Single repository-native build entrypoint (`--channel stable` only):
 
 ```bash
-# Resolve the mainline upstream to an exact SHA (defaults to the static
-# recovery lock in patches/VERIFIED_COMMIT; --upstream-sha overrides
-# explicitly), clone, copy the shared DTS, dry-run then apply
-# patches/main/, verify the target entries, update/install feeds (including
-# OpenClash and MaoFan), run the TurboACC setup script, seed the config
-# (TurboACC, tailscale-community, MaoFan, USTC APK mirror), and inject
-# first-boot defaults (including MaoFan as the default theme)...
-./scripts/build-firmware --channel main --prepare-only
+# Resolve OpenWrt stable release v25.12.7 to an exact peeled SHA (defaults
+# to the static recovery lock in patches/VERIFIED_COMMIT; --upstream-sha may
+# only restate that lock or the released tag), clone, copy the shared DTS,
+# dry-run then apply
+# patches/stable/, verify the target entries, update/install feeds
+# (small-package, tailscale-community, MaoFan), run the pinned TurboACC setup
+# script, seed the config (TurboACC, tailscale-community, ttyd, UPnP, MaoFan,
+# USTC stable APK mirror), and inject first-boot defaults...
+./scripts/build-firmware --channel stable --prepare-only
 
-# ...then compile, validate images + size gate, collect main-prefixed
+# ...then compile, validate images + size gate, collect stable-prefixed
 # assets and write build-manifest.json.
-./scripts/build-firmware --channel main
+./scripts/build-firmware --channel stable
 ```
 
 Upstream source/build trees live under `build/` (ignored state).
@@ -82,10 +84,10 @@ Upstream source/build trees live under `build/` (ignored state).
 
 | File | Purpose |
 |------|---------|
-| `patches/main/0001-add-an8855-target.patch` | Adds `Device/xiaomi_mi-router-ax3000t-an8855` to `filogic.mk`; sets `CI_UBIPART="ubi"` in `platform.sh`; adds AN8855 LAN/WAN/MAC rules in `02_network` (mainline) |
+| `patches/stable/0001-add-an8855-target.patch` | Adds `Device/xiaomi_mi-router-ax3000t-an8855` to `filogic.mk`; adds AN8855 to the stable `CI_UBIPART="ubi"` group in `platform.sh`; adds AN8855 LAN/WAN/MAC rules in `02_network` |
 | `patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts` | Shared single UBI partition: `partition@600000 { label="ubi"; reg=<0x600000 0x7000000> }` (112MB @ 0x600000) |
 | `patches/README.md` | Module ownership: why each delta is still required downstream |
-| `patches/VERIFIED_COMMIT` | Static recovery lock for the main channel (intentional updates only; builds never mutate it) |
+| `patches/VERIFIED_COMMIT` | Static recovery lock for the stable channel (intentional updates only; builds never mutate it) |
 
 ### Curated Kernel Module Set
 
@@ -107,7 +109,7 @@ usb-core, etc.), exotic tunnels (l2tp, team, macsec), heavy filesystems.
 
 ```bash
 # Runs automatically in the build stage; manual:
-STRICT=1 ./scripts/check-image-size.sh build/upstream-main/bin/targets/mediatek/filogic
+STRICT=1 ./scripts/check-image-size.sh build/upstream-stable/bin/targets/mediatek/filogic
 ```
 
 Validates `*-initramfs-kernel.bin` (FIT) ≤ 26 MiB. **Excludes**
@@ -118,7 +120,7 @@ Validates `*-initramfs-kernel.bin` (FIT) ≤ 26 MiB. **Excludes**
 ### Changing Target Profile
 
 ```bash
-cd build/upstream-main
+cd build/upstream-stable
 make menuconfig
 # Target System: MediaTek Ralink ARM
 # Subtarget: Filogic 820/830 (MT7981/MT7986)
@@ -133,29 +135,29 @@ make menuconfig
 # Rebuild: make -j$(nproc) V=s
 ```
 
-### Mainline build notes
+### Stable build notes
 
-Only OpenWrt `main` is built; the former `openwrt-24.10` channel is retired.
-`scripts/build-firmware` clones `main`, pins the `patches/VERIFIED_COMMIT`
-static recovery lock, applies `patches/main/`, installs feeds including
-OpenClash and MaoFan, runs the upstream TurboACC setup script, and seeds the
-TurboACC, `luci-app-tailscale-community`, MaoFan theme/dashboard and USTC APK
-mirror configuration. First-boot defaults activate MaoFan as the default
-theme.
+Only OpenWrt stable release `v25.12.7` is built; the former mainline snapshot
+channel is retired. `scripts/build-firmware` resolves the `v25.12.7` peeled
+commit, pins it in `patches/VERIFIED_COMMIT`, applies `patches/stable/`,
+installs pinned feeds (`kenzok8/small-package`, `tokisaki-galaxy/luci-app-tailscale-community`,
+`huladabang/luci-theme-maofan`), runs the pinned TurboACC setup script, and
+seeds TurboACC, `luci-app-tailscale-community`, `ttyd`, `luci-app-upnp`,
+MaoFan and the USTC stable APK mirror. First-boot defaults activate MaoFan as
+the default theme, keep Wi-Fi disabled until secure credentials are configured,
+and constrain ttyd/UPnP to the trusted LAN. Set a root password over the trusted
+wired LAN before enabling or using ttyd.
 
-- `main` builds always report `SNAPSHOT rXXXX` in LuCI / `/etc/openwrt_release`.
-  That string comes from the upstream branch and is expected, not a flash failure.
-- Snapshot is the only supported channel because the AN8855 switch support and
-  related Filogic fixes are newest on `main`.
-- Snapshot caveat: the package feed tracks a rolling snapshot, so `apk update`
-  results drift over time; keep the firmware and the separately built OpenClash
-  APK from the same build.
-- TurboACC setup and the MaoFan feed are fetched from upstream `main` during
-  preparation; pin their upstream revisions if a fully frozen rebuild is
-  required.
+- `stable` builds report `OpenWrt 25.12.7` in LuCI / `/etc/openwrt_release`,
+  not `SNAPSHOT rXXXX`.
+- OpenClash is selected as `m` from `small-package` and built separately; its
+  `dnsmasq-full` dependency replaces the default dnsmasq when installed.
+- The setup-script URL and feed commits are pinned. TurboACC's setup script
+  internally clones its default branch, so copied TurboACC payload files can
+  drift independently of the pinned script revision.
 - The seed enables `CONFIG_IMAGEOPT` and `CONFIG_VERSIONOPT` so
-  `CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/snapshots"` is
-  embedded in the generated APK distfeeds.
+  `CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/releases/25.12.7"`
+  is embedded in the generated APK distfeeds.
 
 ### Custom Feed / Package
 
@@ -204,8 +206,8 @@ ls -lh bin/targets/mediatek/filogic/*initramfs-kernel.bin
 ### Before PR
 
 ```bash
-# 1. Validate the mainline contract (no compilation)
-./scripts/build-firmware --channel main --prepare-only
+# 1. Validate the stable contract (no compilation)
+./scripts/build-firmware --channel stable --prepare-only
 
 # 2. Run the repository gates
 ./scripts/repository-check
@@ -222,7 +224,7 @@ Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`,
 feat(build): install TurboACC during preparation
 
 Why:
-The mainline image needs the TurboACC LuCI application and its kernel patches.
+The stable image needs the TurboACC LuCI application and its kernel patches.
 
 How:
 Run the upstream TurboACC setup script in the source tree and select luci-app-turboacc in the config seed.
@@ -241,7 +243,7 @@ Release history lives in tags and GitHub Releases, not in a changelog file.
 
 ### PR Checklist
 
-- [ ] Mainline build contract validated (`--prepare-only`)
+- [ ] Stable build contract validated (`--prepare-only`)
 - [ ] Image size gate understood (initramfs FIT ≤ 26 MiB enforced in build)
 - [ ] Docs updated where a user-facing fact changed
 - [ ] No secrets or personal environment data in the diff
@@ -258,23 +260,30 @@ Release history lives in tags and GitHub Releases, not in a changelog file.
 ./scripts/check-format
 ./scripts/check-links
 
-# Commit policy (positive check on an existing range)
-./scripts/commit-policy-check HEAD
+# Rill Standard evidence, rebuild structure and commit policy
+npm ci
+npm run test:standard
+# Run after the candidate changes are committed; this compares Git trees.
+node scripts/rebuild-gate.mjs
+./scripts/standard-evidence-check.mjs standard-evidence.json draft
+./scripts/commit-policy-check main..HEAD
 
-# Entrypoint + script syntax
-bash -n scripts/build-firmware
-for s in scripts/*.sh scripts/build-firmware scripts/check-format \
-  scripts/check-links scripts/commit-msg-check scripts/commit-policy-check \
+# Shell and JavaScript syntax (keep runtime types separate)
+for s in scripts/*.sh scripts/build-firmware scripts/commit-policy-check \
   scripts/publish-release scripts/pull-request-check scripts/repository-check \
   .githooks/commit-msg; do
-  case "$s" in
-    scripts/check-format|scripts/check-links) python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$s" ;;
-    *) sh -n "$s" 2>/dev/null || bash -n "$s" ;;
-  esac
+  sh -n "$s" 2>/dev/null || bash -n "$s"
 done
+python3 -c 'import ast; ast.parse(open("scripts/check-format").read()); ast.parse(open("scripts/check-links").read())'
+node --check commitlint.config.mjs
+node --check scripts/standard-evidence-check.mjs
+node --check scripts/standard-acceptance.mjs
+node --check scripts/standard-evidence.mjs
+node --check scripts/rebuild-gate.mjs
+node --check scripts/rebuild-gate.test.mjs
 
-# Mainline contract without compiling
-./scripts/build-firmware --channel main --prepare-only
+# Stable contract without compiling
+./scripts/build-firmware --channel stable --prepare-only
 ```
 
 ### CI
@@ -289,11 +298,12 @@ too long. The workflows run on pull requests and pushes to `main`.
 
 - [Documentation portal](../README.md) — authoritative ownership and
   presentation contract
+- [Repository index](../../INDEX.md) — path responsibility map
 - [README.md](../../README.md) — onboarding, flashing, build/release commands
 - [home-router.md](../operations/home-router.md) — runtime configuration patterns
 - [router-state.md](../reference/router-state.md) — device/firmware state
 - [delivery-metrics.md](../reference/delivery-metrics.md) — delivery metrics and
-  rebuild evidence
+  Standard evidence
 - [patches/README.md](../../patches/README.md) — downstream patch ownership
 - [scripts/README.md](../../scripts/README.md) — build/release entrypoints
 - OpenWrt Build System: https://openwrt.org/docs/guide-developer/build-system/start

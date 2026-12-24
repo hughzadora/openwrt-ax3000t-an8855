@@ -1,22 +1,9 @@
-# Static recovery lock for the upstream main channel.
+# Static recovery lock for the supported OpenWrt stable release.
+# The lock is advanced only with an intentional change, a clean patch dry-run,
+# successful full build and recorded release evidence.
 #
-# Ownership: this file is updated only through an intentional repository
-# change (exact SHA + patch dry-run + successful channel build). Normal CI
-# never commits to it; the mainline channel resolves to this static lock,
-# which is recorded as build/release evidence.
-#
-# A known-good static lock remains useful as a recovery starting point when
-# floating main drifts. To advance it:
-#   1) resolve upstream main to an exact SHA;
-#   2) dry-run patches/main/*.patch plus the DTS copy against that SHA;
-#   3) complete a successful main-channel build from that SHA;
-# then write the SHA below with its verification note.
-#
-# Empty (comments only) means: follow floating main; patches may drift.
-#
-# Last verified: main @ 9f3157aa2ad5481de947bbfbba3e2eb065486a26,
-#   patch dry-run clean (2026-09-22); full-build proof via a local channel
-#   build recorded in the release evidence.
-# Historical note (2026-08-15 tree): initramfs-kernel.bin (FIT) 24.9MB
-#   (limit 26MB); factory.ubi 27MB / sysupgrade.bin 28MB / OpenClash apk 7.8MB.
-9f3157aa2ad5481de947bbfbba3e2eb065486a26
+# Current stable release: v25.12.7 (peeled commit on openwrt-25.12).
+# The revision below passed a clean patch dry-run against v25.12.7;
+# full-build evidence is still required before treating it as a release
+# baseline.
+9b2171e9c4934faed2e074f9075c26686b55b505

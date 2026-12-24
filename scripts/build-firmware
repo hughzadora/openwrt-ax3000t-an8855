@@ -4,20 +4,20 @@
 #
 # One entrypoint used by local Linux execution:
 #
-#   scripts/build-firmware --channel main
+#   scripts/build-firmware --channel stable
 #
-# Only the OpenWrt mainline snapshot channel is supported; the former
-# openwrt-24.10 channel was retired.
+# Only the OpenWrt latest stable release channel is supported; the former
+# mainline snapshot channel was retired.
 #
 # Stages: resolve -> prepare -> build -> validate -> record.
-# --prepare-only stops after defconfig: it validates the mainline contract
+# --prepare-only stops after defconfig: it validates the stable contract
 # (SHA resolution, patch application, feeds, TurboACC setup, config) without
-# compiling and needs only git/patch/curl/standard shell -- no OpenWrt
+# compiling and needs only git/patch/curl/make/standard shell -- no OpenWrt
 # toolchain.
 #
 # Conventions:
-#   --source-dir DIR   upstream tree location (default ./build/upstream-main)
-#   --output-dir DIR   collected assets + manifest (default ./build/out-main)
+#   --source-dir DIR   upstream tree location (default ./build/upstream-stable)
+#   --output-dir DIR   collected assets + manifest (default ./build/out-stable)
 #   --jobs N           make parallelism (default nproc)
 #   --upstream-sha SHA exact upstream SHA (default: static lock in
 #                      patches/VERIFIED_COMMIT)
@@ -35,7 +35,7 @@ PREPARE_ONLY=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --channel) CHANNEL="${2:?--channel needs main}"; shift 2 ;;
+        --channel) CHANNEL="${2:?--channel needs stable}"; shift 2 ;;
         --channel=*) CHANNEL="${1#*=}"; shift ;;
         --source-dir) SOURCE_DIR="$2"; shift 2 ;;
         --source-dir=*) SOURCE_DIR="${1#*=}"; shift ;;
@@ -54,18 +54,25 @@ while [ $# -gt 0 ]; do
 done
 
 case "$CHANNEL" in
-    main) UPSTREAM_BRANCH="main"; PATCH_DIR="main" ;;
-    *) echo "error: --channel must be 'main' (OpenWrt mainline only)" >&2; exit 1 ;;
+    stable) UPSTREAM_BRANCH="openwrt-25.12"; PATCH_DIR="stable" ;;
+    *) echo "error: --channel must be 'stable' (OpenWrt stable release only)" >&2; exit 1 ;;
 esac
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 : "${SOURCE_DIR:=$ROOT/build/upstream-$CHANNEL}"
 : "${OUTPUT_DIR:=$ROOT/build/out-$CHANNEL}"
 UPSTREAM_URL="https://git.openwrt.org/openwrt/openwrt.git"
-OPENCLASH_URL="https://github.com/vernesong/OpenClash.git"
+UPSTREAM_TAG="v25.12.7"
+SMALL_PACKAGE_URL="https://github.com/kenzok8/small-package"
+SMALL_PACKAGE_SHA="2d75cb64aafb9ccd9ceba424d9aea3021255af83"
+TAILSCALE_COMMUNITY_URL="https://github.com/tokisaki-galaxy/luci-app-tailscale-community"
+TAILSCALE_COMMUNITY_SHA="f808529b991d3c33c5239d5b468104f22a81d569"
 MAOFAN_URL="https://github.com/huladabang/luci-theme-maofan"
-TURBOACC_SCRIPT_URL="https://raw.githubusercontent.com/mufeng05/turboacc/main/add_turboacc.sh"
-APK_MIRROR_URL="https://mirrors.ustc.edu.cn/openwrt/snapshots"
+MAOFAN_SHA="b462e42bf99ee4f79a8592eab0c0f06af734decb"
+TURBOACC_URL="https://github.com/mufeng05/turboacc"
+TURBOACC_SHA="ae412f5dffb2199bdd6c0a02a7bcba31ae0e544e"
+TURBOACC_SCRIPT_URL="https://raw.githubusercontent.com/mufeng05/turboacc/$TURBOACC_SHA/add_turboacc.sh"
+APK_MIRROR_URL="https://mirrors.ustc.edu.cn/openwrt/releases/25.12.7"
 DEVICE_COMPAT="xiaomi,mi-router-ax3000t-an8855"
 DEVICE_MK="xiaomi_mi-router-ax3000t-an8855"
 
@@ -78,43 +85,51 @@ command -v curl >/dev/null || die "curl is required for TurboACC setup"
 
 # ---- resolve -------------------------------------------------------
 # Default: the explicit static recovery lock (patches/VERIFIED_COMMIT) for
-# mainline. Floating main drifts under downstream patches, so reproducibility
-# comes from the lock; --upstream-sha opts into an exact newer SHA explicitly
-# (dry-run still fails loud on drift).
+# the stable release. Floating branch HEAD drifts under downstream patches,
+# so reproducibility comes from the lock. --upstream-sha may only restate a
+# SHA that the lock or the released tag already designates; it cannot pin an
+# arbitrary commit, so the stable release channel stays a closed set.
 if [ -n "$UPSTREAM_SHA_ARG" ]; then
     UPSTREAM_SHA="$UPSTREAM_SHA_ARG"
-    log "using explicit upstream SHA $UPSTREAM_SHA"
-elif LOCK_SHA="$(grep -vE '^\s*(#|$)' "$ROOT/patches/VERIFIED_COMMIT" 2>/dev/null | head -n1 | tr -d '[:space:]')" && [ -n "$LOCK_SHA" ]; then
-    UPSTREAM_SHA="$LOCK_SHA"
-    log "using static recovery lock for main: $UPSTREAM_SHA"
 else
-    log "resolving upstream branch $UPSTREAM_BRANCH to floating HEAD"
-    UPSTREAM_SHA="$(git ls-remote "$UPSTREAM_URL" "$UPSTREAM_BRANCH" | awk '{print $1}')"
-    [ -n "$UPSTREAM_SHA" ] || die "could not resolve upstream $UPSTREAM_BRANCH"
+    LOCK_SHA="$(grep -vE '^[[:space:]]*(#|$)' "$ROOT/patches/VERIFIED_COMMIT" 2>/dev/null | head -n1 | tr -d '[:space:]')" || LOCK_SHA=""
+    if [ -n "$LOCK_SHA" ]; then
+        UPSTREAM_SHA="$LOCK_SHA"
+        log "using static recovery lock for stable $UPSTREAM_TAG: $UPSTREAM_SHA"
+    else
+        log "resolving upstream tag $UPSTREAM_TAG"
+        UPSTREAM_SHA="$(git ls-remote "$UPSTREAM_URL" "refs/tags/$UPSTREAM_TAG^{}" | awk '{print $1}')"
+        [ -n "$UPSTREAM_SHA" ] || die "could not resolve upstream tag $UPSTREAM_TAG"
+    fi
 fi
 case "$UPSTREAM_SHA" in
     *[^0-9a-f]* | ??????) die "unexpected upstream SHA: $UPSTREAM_SHA" ;;
 esac
+if [ -n "$UPSTREAM_SHA_ARG" ]; then
+    LOCK_SHA="$(grep -vE '^[[:space:]]*(#|$)' "$ROOT/patches/VERIFIED_COMMIT" 2>/dev/null | head -n1 | tr -d '[:space:]')" || LOCK_SHA=""
+    TAG_SHA="$(git ls-remote "$UPSTREAM_URL" "refs/tags/$UPSTREAM_TAG^{}" 2>/dev/null | awk '{print $1}')" || TAG_SHA=""
+    if [ "$UPSTREAM_SHA" != "$LOCK_SHA" ] && [ "$UPSTREAM_SHA" != "$TAG_SHA" ]; then
+        die "--upstream-sha $UPSTREAM_SHA is neither the lock in patches/VERIFIED_COMMIT (${LOCK_SHA:-none}) nor $UPSTREAM_TAG (${TAG_SHA:-unresolved}); update the lock in a reviewed commit instead"
+    fi
+    log "explicit upstream SHA $UPSTREAM_SHA matches the $UPSTREAM_TAG channel pin"
+fi
 REPO_SHA="$(git -C "$ROOT" rev-parse HEAD)"
-log "upstream $UPSTREAM_BRANCH = $UPSTREAM_SHA (repo $REPO_SHA)"
+log "upstream $UPSTREAM_TAG ($UPSTREAM_BRANCH) = $UPSTREAM_SHA (repo $REPO_SHA)"
 
 # ---- prepare -------------------------------------------------------
 if [ -d "$SOURCE_DIR/.git" ]; then
     log "reusing existing source tree $SOURCE_DIR"
-    git -C "$SOURCE_DIR" fetch --depth 1 origin "$UPSTREAM_BRANCH" 2>/dev/null || \
-        git -C "$SOURCE_DIR" fetch origin "$UPSTREAM_BRANCH" || \
-        die "fetch of $UPSTREAM_BRANCH failed"
+    git -C "$SOURCE_DIR" fetch --depth 1 origin "$UPSTREAM_SHA" 2>/dev/null || \
+        git -C "$SOURCE_DIR" fetch origin "$UPSTREAM_SHA" || \
+        die "fetch of $UPSTREAM_SHA failed"
 else
-    log "cloning upstream $UPSTREAM_BRANCH into $SOURCE_DIR"
+    log "cloning upstream tag $UPSTREAM_TAG into $SOURCE_DIR"
     mkdir -p "$(dirname "$SOURCE_DIR")"
-    git clone --depth 1 --branch "$UPSTREAM_BRANCH" --single-branch \
-        "$UPSTREAM_URL" "$SOURCE_DIR" || die "clone failed"
+    git init -q "$SOURCE_DIR"
+    git -C "$SOURCE_DIR" remote add origin "$UPSTREAM_URL"
+    git -C "$SOURCE_DIR" fetch --depth 1 origin "$UPSTREAM_SHA" || die "clone failed"
 fi
-if [ "$(git -C "$SOURCE_DIR" rev-parse HEAD)" != "$UPSTREAM_SHA" ]; then
-    git -C "$SOURCE_DIR" fetch --depth 1 origin "$UPSTREAM_SHA" || \
-        die "could not fetch resolved SHA $UPSTREAM_SHA"
-    git -C "$SOURCE_DIR" checkout --force "$UPSTREAM_SHA" || die "checkout failed"
-fi
+git -C "$SOURCE_DIR" checkout --force "$UPSTREAM_SHA" || die "checkout failed"
 [ "$(git -C "$SOURCE_DIR" rev-parse HEAD)" = "$UPSTREAM_SHA" ] || \
     die "source tree is not at resolved SHA"
 
@@ -146,17 +161,25 @@ log "downstream deltas applied and verified"
 log "updating feeds"
 cd "$SOURCE_DIR"
 [ -f feeds.conf ] || cp feeds.conf.default feeds.conf
-if ! grep -q "src-git openclash" feeds.conf; then
-    printf '# OpenClash feed\nsrc-git openclash %s\n' "$OPENCLASH_URL" >> feeds.conf
+if ! grep -q "src-git small_package" feeds.conf; then
+    printf '# kenzok8 small-package feed (OpenClash and extra applications)\nsrc-git small_package %s^%s\n' \
+        "$SMALL_PACKAGE_URL" "$SMALL_PACKAGE_SHA" >> feeds.conf
+fi
+if ! grep -q "src-git tailscale_community" feeds.conf; then
+    printf '# Community Tailscale LuCI application\nsrc-git tailscale_community %s^%s\n' \
+        "$TAILSCALE_COMMUNITY_URL" "$TAILSCALE_COMMUNITY_SHA" >> feeds.conf
 fi
 if ! grep -q "src-git maofan" feeds.conf; then
-    printf '# MaoFan theme and dashboard feed\nsrc-git maofan %s\n' "$MAOFAN_URL" >> feeds.conf
+    printf '# MaoFan theme and dashboard feed\nsrc-git maofan %s^%s\n' \
+        "$MAOFAN_URL" "$MAOFAN_SHA" >> feeds.conf
 fi
 ./scripts/feeds update -a || die "feeds update failed"
 ./scripts/feeds install -a || die "feeds install failed"
 
-log "installing TurboACC"
-# Run the upstream setup command in the source tree; -f makes HTTP errors fail.
+log "installing TurboACC setup script (revision $TURBOACC_SHA)"
+# The setup script is fetched from an immutable commit URL. It clones the
+# repository's default branch internally; this nested source revision remains
+# floating and is recorded as a rebuild limitation.
 (
     cd "$SOURCE_DIR"
     curl -fsSL "$TURBOACC_SCRIPT_URL" -o add_turboacc.sh
@@ -164,6 +187,21 @@ log "installing TurboACC"
 ) || die "TurboACC setup failed"
 [ -f "$SOURCE_DIR/package/turboacc/luci-app-turboacc/Makefile" ] || \
     die "TurboACC package missing after setup"
+
+# TurboACC's kernel hack adds `NF_CONNTRACK_CHAIN_EVENTS` (depends on
+# NF_CONNTRACK_EVENTS), but ships no default for it. Upstream stable 25.12
+# turns NF_CONNTRACK_EVENTS on anyway: the selected kmod-nf-conntrack-netlink
+# package forces it through Kernel-Config, overriding the generic config. The
+# then-visible child symbol would be a new prompt, and the kernel's
+# non-interactive syncconfig aborts on it. Declaring it off keeps plain
+# flow-offloading on the upstream conntrack path. The fullconenat and
+# shortcut-fe engines set it to y in their own KCONFIG when they are selected.
+kernel_cfg="$SOURCE_DIR/target/linux/generic/config-6.12"
+if ! grep -q '^CONFIG_NF_CONNTRACK_CHAIN_EVENTS' "$kernel_cfg" \
+    && ! grep -q '^# CONFIG_NF_CONNTRACK_CHAIN_EVENTS is not set$' "$kernel_cfg"; then
+    printf '# CONFIG_NF_CONNTRACK_CHAIN_EVENTS is not set\n' >> "$kernel_cfg"
+    log "declared TurboACC's NF_CONNTRACK_CHAIN_EVENTS off for non-interactive kconfig"
+fi
 
 log "seeding configuration"
 make defconfig >/dev/null || die "initial defconfig failed"
@@ -176,22 +214,27 @@ rm -f .config.seed
 make defconfig || die "seeded defconfig failed"
 grep -q "^CONFIG_TARGET_INITRAMFS_COMPRESSION_XZ=y" .config || \
     die "XZ initramfs compression not selected after defconfig"
-grep -q "CONFIG_TARGET_mediatek_filogic_DEVICE_xiaomi_mi-router-ax3000t-an8855=y" .config || \
+grep -q "CONFIG_TARGET_mediatek_filogic_DEVICE_${DEVICE_MK}=y" .config || \
     die "an8855 device not selected after defconfig"
 grep -q "^CONFIG_VERSION_REPO=\"$APK_MIRROR_URL\"$" .config || \
-    die "USTC APK mirror not selected after defconfig"
-grep -q "^CONFIG_PACKAGE_luci-app-turboacc=y$" .config || \
-    die "TurboACC LuCI app not selected after defconfig"
-grep -q "^CONFIG_PACKAGE_luci-app-tailscale-community=y$" .config || \
-    die "tailscale-community LuCI app not selected after defconfig"
-grep -q "^CONFIG_PACKAGE_luci-theme-maofan=y$" .config || \
-    die "MaoFan theme not selected after defconfig"
-grep -q "^CONFIG_PACKAGE_luci-app-maofan=y$" .config || \
-    die "MaoFan LuCI app not selected after defconfig"
-grep -q "^CONFIG_PACKAGE_maofan-data=y$" .config || \
-    die "MaoFan data package not selected after defconfig"
-grep -q "^CONFIG_PACKAGE_maofan-stun=y$" .config || \
-    die "MaoFan STUN package not selected after defconfig"
+    die "stable APK mirror not selected after defconfig"
+for symbol in \
+    luci-app-turboacc \
+    luci-app-tailscale-community \
+    luci-theme-maofan \
+    luci-app-maofan \
+    maofan-data \
+    maofan-stun \
+    ttyd \
+    luci-app-ttyd \
+    luci-app-upnp; do
+    grep -q "^CONFIG_PACKAGE_${symbol}=y$" .config || \
+        die "required package $symbol not selected after defconfig"
+done
+grep -q "^CONFIG_PACKAGE_luci-app-openclash=m$" .config || \
+    die "OpenClash optional package not selected after defconfig"
+grep -q "CONFIG_PACKAGE_miniupnpd" .config || \
+    die "miniupnpd not selected after defconfig"
 
 log "injecting first-boot defaults"
 bash "$ROOT/scripts/inject-firstboot-defaults.sh" "$SOURCE_DIR" || die "firstboot inject failed"
@@ -209,7 +252,7 @@ log "compiling firmware (jobs=$JOBS)"
 make -j"$JOBS" V=s 2>&1 | tee "$OUTPUT_DIR-build.log" || die "firmware build failed"
 
 log "compiling OpenClash package"
-make package/feeds/openclash/luci-app-openclash/compile V=s 2>&1 | tee -a "$OUTPUT_DIR-build.log" || \
+make package/feeds/small_package/luci-app-openclash/compile V=s 2>&1 | tee -a "$OUTPUT_DIR-build.log" || \
     die "OpenClash compile failed"
 
 # ---- validate + record ----------------------------------------------
@@ -234,9 +277,14 @@ BUILT_AT="$(date -u +%FT%TZ)"
 {
     printf '{\n'
     printf '  "channel": "%s",\n' "$CHANNEL"
+    printf '  "upstream_tag": "%s",\n' "$UPSTREAM_TAG"
     printf '  "upstream_branch": "%s",\n' "$UPSTREAM_BRANCH"
     printf '  "upstream_sha": "%s",\n' "$UPSTREAM_SHA"
     printf '  "repo_sha": "%s",\n' "$REPO_SHA"
+    printf '  "small_package_sha": "%s",\n' "$SMALL_PACKAGE_SHA"
+    printf '  "tailscale_community_sha": "%s",\n' "$TAILSCALE_COMMUNITY_SHA"
+    printf '  "maofan_sha": "%s",\n' "$MAOFAN_SHA"
+    printf '  "turboacc_sha": "%s",\n' "$TURBOACC_SHA"
     printf '  "built_at": "%s",\n' "$BUILT_AT"
     printf '  "artifacts": [\n'
     printf '    "%s",\n' "$CHANNEL-$(basename "$FACTORY")"

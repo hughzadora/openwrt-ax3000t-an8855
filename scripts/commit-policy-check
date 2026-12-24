@@ -1,5 +1,5 @@
 #!/bin/sh
-# Validate commit messages in a revision range against the commit policy.
+# Validate commit messages in a revision range with the Rill Standard config.
 # Usage: scripts/commit-policy-check [REV_RANGE]   (default: HEAD)
 set -eu
 
@@ -17,21 +17,22 @@ fi
 
 TMP=$(mktemp)
 trap 'rm -f "$TMP"' EXIT HUP INT TERM
-
 count=0
 skipped_merge=0
 for sha in $(git rev-list "$RANGE"); do
-  # Real merge commits (more than one parent) are exempt; authored commits
-  # and single-parent commits are not.
   parent_fields=$(git rev-list --parents -n 1 "$sha" | wc -w)
   if [ "$parent_fields" -gt 2 ]; then
     skipped_merge=$((skipped_merge + 1))
     continue
   fi
   git log -1 --format=%B "$sha" > "$TMP"
-  if ! ./scripts/commit-msg-check "$TMP" >/dev/null; then
-    printf 'FAIL: commit %s violates the commit policy\n' "$sha" >&2
-    ./scripts/commit-msg-check "$TMP" >&2 || true
+  if [ ! -s "$TMP" ] || [ -z "$(sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' "$TMP")" ]; then
+    printf 'FAIL: commit %s has an empty or comment-only message\n' "$sha" >&2
+    exit 1
+  fi
+  if ! ./node_modules/.bin/commitlint --strict --config commitlint.config.mjs --edit "$TMP" >/dev/null; then
+    printf 'FAIL: commit %s violates the Rill Standard commit policy\n' "$sha" >&2
+    ./node_modules/.bin/commitlint --strict --config commitlint.config.mjs --edit "$TMP" >&2 || true
     exit 1
   fi
   count=$((count + 1))
@@ -42,5 +43,5 @@ if [ "$count" -eq 0 ] && [ "$skipped_merge" -eq 0 ]; then
   exit 1
 fi
 
-printf 'ok: commit policy validated for %s commit(s) in %s (%s merge skipped)\n' \
+printf 'ok: Rill Standard commit policy validated for %s commit(s) in %s (%s merge skipped)\n' \
   "$count" "$RANGE" "$skipped_merge"

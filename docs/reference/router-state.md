@@ -6,7 +6,8 @@
 > repository.
 
 Navigation: [Documentation portal](../README.md) ·
-[README.md](../../README.md) · [Development guide](../development/guide.md)
+[README.md](../../README.md) · [Repository index](../../INDEX.md) ·
+[Development guide](../development/guide.md)
 
 ## 1. Device summary
 
@@ -54,14 +55,14 @@ configuration source.
 
 ## 4. Captured files
 
-- `patches/main/`: mainline device definition, upgrade path and network board
+- `patches/stable/`: stable device definition, upgrade path and network board
   rule patches;
 - `patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts`: AN8855
   single-UBI DTS;
 - `scripts/build-firmware`: repository-native build entrypoint (resolve
   upstream, apply patches, compile, validate, archive);
 - `patches/VERIFIED_COMMIT`: verified static upstream baseline for the
-  mainline channel.
+  stable channel.
 
 ## 5. Upgrade principles
 

@@ -8,7 +8,7 @@ It owns firmware build inputs, downstream AN8855 patches, build/release workflow
 
 ## Architecture
 
-- One repository control branch selects the OpenWrt mainline source channel (`main`).
+- One repository control branch selects the OpenWrt stable release channel (`v25.12.7`).
 - `scripts/build-firmware` is the repository-native build entry point.
 - `scripts/publish-release` publishes locally built firmware as an immutable GitHub Release; automatic Actions firmware builds are retired.
 - `patches/README.md` is the ownership/removal ledger for downstream patches.
@@ -16,6 +16,8 @@ It owns firmware build inputs, downstream AN8855 patches, build/release workflow
 - A GitHub Release proves built artifacts, not physical flash acceptance.
 
 Global Agent governance comes from Agent Charter. Workstation tooling comes from Workstations. Do not recreate either layer here.
+
+The pinned Rill Standard package and its consumer-native enforcement are recorded in [`standard-evidence.json`](standard-evidence.json); the public delivery evidence and limitations are in [`docs/reference/delivery-metrics.md`](docs/reference/delivery-metrics.md). Repository navigation starts at [`INDEX.md`](INDEX.md).
 
 ## Working rules
 
@@ -25,16 +27,19 @@ Global Agent governance comes from Agent Charter. Workstation tooling comes from
 - Never put real SSIDs, passwords, PPPoE credentials, Tailscale identities/IPs, private hostnames, local user paths, tokens, keys, or private network inventory in this public repository.
 - Keep real runtime/router state in Homelab. Public documentation may contain only generic configuration patterns and hardware/firmware facts safe for publication.
 - Do not add a generic repository standard, cross-repository canon, custom control plane, second build framework, or mandatory documentation taxonomy.
-- Preserve one control branch and the OpenWrt mainline source channel unless a new Architect decision changes that model.
+- Preserve one control branch and the OpenWrt stable release channel unless a new Architect decision changes that model.
 - Repository mutations use isolated Git task state and durable branch/commit/PR evidence under the global Agent Charter contract.
 
 ## Validation
 
-Run the repository-native validation first:
+Install the pinned repository governance tools, then run the repository-native validation:
 
 ```sh
+npm ci
 ./scripts/repository-check
 ```
+
+`npm ci` installs `@rill/standard@0.1.42` and the commitlint CLI from the checked-in lockfile; firmware builds do not use Node dependencies.
 
 It covers required files, shell syntax, SHA-pinned external Actions, tracked
 build output, formatting (`scripts/check-format`) and relative Markdown links
@@ -42,14 +47,25 @@ build output, formatting (`scripts/check-format`) and relative Markdown links
 `Why:` and `How:` sections; enable the native hook with
 `git config core.hooksPath .githooks`, and CI enforces the same policy.
 
-For build-affecting changes, also prove the mainline preparation path:
+For rebuild changes, run the rebuild structure gate against a committed candidate
+(the gate compares Git trees, not uncommitted working files):
 
 ```sh
-./scripts/build-firmware --channel main --prepare-only
+node scripts/rebuild-gate.mjs
 ```
 
-Preparation requires network access to fetch upstream feeds, the MaoFan feed
-and the TurboACC setup script.
+Run the standard evidence tests with `npm run test:standard`; then run
+`./scripts/repository-check` and the appropriate draft/acceptance evidence gate.
+
+For build-affecting changes, also prove the stable preparation path:
+
+```sh
+./scripts/build-firmware --channel stable --prepare-only
+```
+
+Preparation requires network access to fetch the pinned upstream feeds and the
+TurboACC setup source. Run `./scripts/build-firmware --channel stable --prepare-only`
+for build-affecting changes; full firmware builds remain separate evidence.
 
 Full firmware builds are expensive. Run them detached (background or another durable execution surface) rather than blocking an interactive session, and report the resulting artifacts, checksums, and build manifests as evidence.
 

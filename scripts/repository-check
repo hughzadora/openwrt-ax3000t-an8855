@@ -21,21 +21,34 @@ fi
 
 for f in \
   README.md \
+  README.zh-CN.md \
+  INDEX.md \
   AGENTS.md \
+  package.json \
+  package-lock.json \
+  commitlint.config.mjs \
+  standard-evidence.json \
+  rebuild-evidence.json \
+  scripts/standard-evidence-check.mjs \
+  scripts/standard-evidence.mjs \
+  scripts/standard-acceptance.mjs \
+  scripts/standard-evidence-check.test.mjs \
+  scripts/rebuild-gate.mjs \
+  scripts/rebuild-gate.test.mjs \
   docs/README.md \
   docs/development/guide.md \
   docs/operations/home-router.md \
   docs/reference/router-state.md \
   docs/reference/delivery-metrics.md \
+  docs/reference/rebuild-evidence.md \
   patches/README.md \
   patches/VERIFIED_COMMIT \
   patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts \
-  patches/main/0001-add-an8855-target.patch \
+  patches/stable/0001-add-an8855-target.patch \
   scripts/build-firmware \
   scripts/check-image-size.sh \
   scripts/check-format \
   scripts/check-links \
-  scripts/commit-msg-check \
   scripts/commit-policy-check \
   scripts/generate-config-seed.sh \
   scripts/inject-firstboot-defaults.sh \
@@ -56,7 +69,6 @@ done
 for s in \
   scripts/build-firmware \
   scripts/check-image-size.sh \
-  scripts/commit-msg-check \
   scripts/commit-policy-check \
   scripts/generate-config-seed.sh \
   scripts/inject-firstboot-defaults.sh \
@@ -73,6 +85,25 @@ do
   fi
 done
 
+if command -v node >/dev/null 2>&1; then
+  for js in commitlint.config.mjs scripts/standard-evidence-check.mjs scripts/standard-evidence.mjs scripts/standard-acceptance.mjs scripts/standard-evidence-check.test.mjs scripts/rebuild-gate.mjs scripts/rebuild-gate.test.mjs; do
+    if node --check "$js"; then
+      pass "JavaScript syntax $js"
+    else
+      fail_one "invalid JavaScript syntax: $js"
+    fi
+  done
+  for json in standard-evidence.json rebuild-evidence.json package.json package-lock.json; do
+    if node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' "$json"; then
+      pass "JSON syntax $json"
+    else
+      fail_one "invalid JSON: $json"
+    fi
+  done
+else
+  fail_one 'node is required for Rill Standard validation'
+fi
+
 if [ "$have_python" -eq 1 ]; then
   for p in scripts/check-format scripts/check-links; do
     if python3 -c 'import ast, sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' "$p" 2>/dev/null; then
@@ -86,7 +117,6 @@ fi
 for x in \
   scripts/check-format \
   scripts/check-links \
-  scripts/commit-msg-check \
   scripts/commit-policy-check \
   .githooks/commit-msg
 do

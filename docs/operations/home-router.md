@@ -5,7 +5,8 @@
 > do not belong in this public repository.
 
 Navigation: [Documentation portal](../README.md) ·
-[README.md](../../README.md) · [Development guide](../development/guide.md)
+[README.md](../../README.md) · [Repository index](../../INDEX.md) ·
+[Development guide](../development/guide.md)
 
 ## Project goals
 

@@ -3,16 +3,18 @@
 #
 # This is the supported release path now that automatic GitHub Actions
 # firmware builds are retired: firmware is compiled locally with
-# `scripts/build-firmware --channel main`, then published from here.
+# `scripts/build-firmware --channel stable`, then published from here.
 #
-#   scripts/build-firmware --channel main
-#   scripts/publish-release                 # tag = current UTC month (vYY.MM)
-#   scripts/publish-release --tag v26.12    # explicit tag
-#   scripts/publish-release --dry-run       # verify inputs, publish nothing
+#   scripts/build-firmware --channel stable
+#   scripts/publish-release --tag v0.1.0
+#   scripts/publish-release --tag v0.1.0 --dry-run
 #
-# Publishing is refused when the tag already exists: releases are immutable
-# and are never overwritten. The release target is the repository commit
-# recorded in the build manifests, so provenance stays exact.
+# Tags follow SemVer 2.0.0 as `vMAJOR.MINOR.PATCH` (optional `-PRERELEASE`
+# and `+BUILD` metadata). `--tag` is required so a version is chosen
+# deliberately. Publishing is refused when the tag already exists: releases
+# are immutable and are never overwritten. The release target is the
+# repository commit recorded in the build manifests, so provenance stays
+# exact.
 set -eu
 
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
@@ -33,10 +35,46 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-: "${TAG:=v$(date -u +%y.%m)}"
+[ -n "$TAG" ] || {
+    echo "error: --tag vMAJOR.MINOR.PATCH is required" >&2
+    exit 1
+}
 
-CHANNELS="main"
+# The tag becomes a path component and a GitHub release identity, so it is
+# restricted to `v` plus strict SemVer 2.0.0. Anything else (path separators,
+# `..`, leading zeros, spaces, bare versions, leading `-`) is refused before
+# it is used. SemVer prerelease identifiers are numeric/ASCII alphanumeric
+# with hyphens; build metadata is accepted but not used for precedence.
+case "$TAG" in
+    v*) : ;;
+    *) echo "error: invalid tag '$TAG': expected SemVer tag vMAJOR.MINOR.PATCH" >&2; exit 1 ;;
+esac
+case "$TAG" in
+    *[!0-9A-Za-z.+-]*) echo "error: invalid tag '$TAG': only [0-9A-Za-z.+-] allowed" >&2; exit 1 ;;
+esac
+case "$TAG" in
+    .* | *..*) echo "error: invalid tag '$TAG': path-like component" >&2; exit 1 ;;
+esac
+VERSION=${TAG#v}
+SEMVER_RE='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+if ! printf '%s\n' "$VERSION" | grep -Eq "$SEMVER_RE"; then
+    echo "error: invalid tag '$TAG': expected SemVer vMAJOR.MINOR.PATCH" >&2
+    exit 1
+fi
+PRERELEASE=0
+case "${VERSION%%+*}" in
+    *-*) PRERELEASE=1 ;;
+esac
+
+CHANNELS="stable"
 STAGE="$ROOT/build/release-$TAG"
+case "$STAGE" in
+    "$ROOT/build/release-"* ) ;;
+    *) echo "error: staging path escaped build/: $STAGE" >&2; exit 1 ;;
+esac
+case "${STAGE#"$ROOT/build/release-"}" in
+    */*) echo "error: staging path escaped build/: $STAGE" >&2; exit 1 ;;
+esac
 
 command -v gh >/dev/null || { echo "error: gh CLI is required" >&2; exit 1; }
 gh auth status >/dev/null 2>&1 || { echo "error: gh is not authenticated" >&2; exit 1; }
@@ -45,9 +83,24 @@ manifest_field() { # manifest_field FILE FIELD
     grep -o "\"$2\": *\"[^\"]*\"" "$1" | head -n1 | sed 's/.*: *"//; s/"$//'
 }
 
+# ---- immutability ---------------------------------------------------
+# Checked before any local staging directory is touched, so a repeated run
+# cannot destroy the staging output of a release that already exists.
+if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null 2>&1 \
+    || gh release view "$TAG" >/dev/null 2>&1; then
+    echo "error: release/tag $TAG already exists; releases are immutable" >&2
+    exit 1
+fi
+
 # ---- collect + verify channel artifacts -----------------------------
-rm -rf "$STAGE"
-mkdir -p "$STAGE"
+# Dry runs stage into a throwaway directory and never remove prior output.
+if [ "$DRY_RUN" -eq 1 ]; then
+    STAGE=$(mktemp -d "${TMPDIR:-/tmp}/release-$TAG.XXXXXX")
+    trap 'rm -rf "$STAGE"' EXIT
+else
+    rm -rf "$STAGE"
+    mkdir -p "$STAGE"
+fi
 
 REPO_SHA=""
 for ch in $CHANNELS; do
@@ -93,23 +146,34 @@ git cat-file -e "$REPO_SHA^{commit}" 2>/dev/null || {
 
 (cd "$STAGE" && sha256sum ./* > SHA256SUMS.txt)
 
-# ---- immutability ---------------------------------------------------
-if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null 2>&1 \
-    || gh release view "$TAG" >/dev/null 2>&1; then
-    echo "error: release/tag $TAG already exists; releases are immutable" >&2
+# ---- provenance -----------------------------------------------------
+# The immutability check above already refuses a local tag or an existing
+# release. A remote tag without a release can still exist, and attaching this
+# release to it would misattribute the artifacts unless it designates the same
+# repository commit as the build manifests.
+remote_tag=$(git ls-remote --tags origin "refs/tags/$TAG^{}" 2>/dev/null | awk '{print $1}') || remote_tag=""
+if [ -z "$remote_tag" ]; then
+    remote_tag=$(git ls-remote --tags origin "refs/tags/$TAG" 2>/dev/null | awk '{print $1}') || remote_tag=""
+fi
+if [ -n "$remote_tag" ] && [ "$remote_tag" != "$REPO_SHA" ]; then
+    echo "error: remote tag $TAG points at $remote_tag but the build manifests record $REPO_SHA" >&2
     exit 1
 fi
 
 # ---- notes ----------------------------------------------------------
 NOTES=$(mktemp)
-trap 'rm -f "$NOTES"' EXIT
+if [ "$DRY_RUN" -eq 1 ]; then
+    trap 'rm -f "$NOTES"; rm -rf "$STAGE"' EXIT
+else
+    trap 'rm -f "$NOTES"' EXIT
+fi
 {
-    echo "## $TAG — OpenWrt mainline firmware"
+    echo "## $TAG — OpenWrt stable firmware"
     echo
-    echo "Built locally with \`scripts/build-firmware\` and published from the"
-    echo "maintainer workstation. **Built does not mean physically accepted**:"
-    echo "flash only firmware that passed the manual acceptance contract below"
-    echo "on your own hardware."
+    echo "SemVer version: \`$VERSION\`. Built locally with \`scripts/build-firmware\`"
+    echo "and published from the maintainer workstation. **Built does not mean"
+    echo "physically accepted**: flash only firmware that passed the manual"
+    echo "acceptance contract below on your own hardware."
     echo
     echo "### Build provenance"
     echo
@@ -140,8 +204,16 @@ if [ "$DRY_RUN" -eq 1 ]; then
 fi
 
 # ---- publish --------------------------------------------------------
-gh release create "$TAG" "$STAGE"/* \
-    --title "$TAG" \
-    --target "$REPO_SHA" \
-    --notes-file "$NOTES"
+if [ "$PRERELEASE" -eq 1 ]; then
+    gh release create "$TAG" "$STAGE"/* \
+        --title "$TAG" \
+        --target "$REPO_SHA" \
+        --notes-file "$NOTES" \
+        --prerelease
+else
+    gh release create "$TAG" "$STAGE"/* \
+        --title "$TAG" \
+        --target "$REPO_SHA" \
+        --notes-file "$NOTES"
+fi
 echo "published: $(gh release view "$TAG" --json url -q .url)"
