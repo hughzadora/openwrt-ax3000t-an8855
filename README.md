@@ -190,7 +190,7 @@ and recovery path before using it.
 | Configure packages | `cd build/upstream-stable && make menuconfig` |
 | Compile OpenClash | `cd build/upstream-stable && make package/feeds/small_package/luci-app-openclash/compile V=s` |
 | Validate initramfs size | `STRICT=1 scripts/check-image-size.sh build/upstream-stable/bin/targets/mediatek/filogic` |
-| Publish a release | `./scripts/publish-release --dry-run` then `./scripts/publish-release` |
+| Publish a release | `./scripts/publish-release --tag v0.1.0 --dry-run` then `./scripts/publish-release --tag v0.1.0` |
 
 ## Releasing
 
@@ -201,13 +201,17 @@ PR body contract.
 
 ```sh
 ./scripts/build-firmware --channel stable
-./scripts/publish-release   # tag defaults to the current UTC month (vYY.MM)
+./scripts/publish-release --tag v0.1.0 --dry-run
+./scripts/publish-release --tag v0.1.0
 ```
 
-`scripts/publish-release` stages the stable images, OpenClash package and
-build manifest, writes `SHA256SUMS.txt`, and creates one immutable GitHub
-Release targeting the commit recorded in the build manifest. It refuses to
-overwrite an existing tag; `--dry-run` verifies the inputs without publishing.
+Release tags follow SemVer 2.0.0 as `vMAJOR.MINOR.PATCH`, with optional
+`-PRERELEASE` and `+BUILD` suffixes; `--tag` is required so the version is
+chosen deliberately. `scripts/publish-release` stages the stable images,
+OpenClash package and build manifest, writes `SHA256SUMS.txt`, and creates one
+immutable GitHub Release targeting the commit recorded in the build manifest.
+Prerelease tags are published as GitHub prereleases. It refuses an existing
+tag or release; `--dry-run` verifies the inputs without publishing.
 
 A release proves **built artifacts**, never physical flash acceptance. Flash
 only firmware that passed the manual acceptance contract in the release notes.

@@ -6,13 +6,15 @@
 # `scripts/build-firmware --channel stable`, then published from here.
 #
 #   scripts/build-firmware --channel stable
-#   scripts/publish-release                 # tag = current UTC month (vYY.MM)
-#   scripts/publish-release --tag v26.12    # explicit tag
-#   scripts/publish-release --dry-run       # verify inputs, publish nothing
+#   scripts/publish-release --tag v0.1.0
+#   scripts/publish-release --tag v0.1.0 --dry-run
 #
-# Publishing is refused when the tag already exists: releases are immutable
-# and are never overwritten. The release target is the repository commit
-# recorded in the build manifests, so provenance stays exact.
+# Tags follow SemVer 2.0.0 as `vMAJOR.MINOR.PATCH` (optional `-PRERELEASE`
+# and `+BUILD` metadata). `--tag` is required so a version is chosen
+# deliberately. Publishing is refused when the tag already exists: releases
+# are immutable and are never overwritten. The release target is the
+# repository commit recorded in the build manifests, so provenance stays
+# exact.
 set -eu
 
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
@@ -33,20 +35,35 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-: "${TAG:=v$(date -u +%y.%m)}"
+[ -n "$TAG" ] || {
+    echo "error: --tag vMAJOR.MINOR.PATCH is required" >&2
+    exit 1
+}
 
 # The tag becomes a path component and a GitHub release identity, so it is
-# restricted to the documented `vYY.MM[.N]` contract. Anything else (path
-# separators, `..`, spaces, leading `-`) is refused before it is used.
+# restricted to `v` plus strict SemVer 2.0.0. Anything else (path separators,
+# `..`, leading zeros, spaces, bare versions, leading `-`) is refused before
+# it is used. SemVer prerelease identifiers are numeric/ASCII alphanumeric
+# with hyphens; build metadata is accepted but not used for precedence.
 case "$TAG" in
-    *[!0-9A-Za-z._-]*) echo "error: invalid tag '$TAG': only [0-9A-Za-z._-] allowed" >&2; exit 1 ;;
+    v*) : ;;
+    *) echo "error: invalid tag '$TAG': expected SemVer tag vMAJOR.MINOR.PATCH" >&2; exit 1 ;;
 esac
 case "$TAG" in
-    v[0-9][0-9].[0-9][0-9] | v[0-9][0-9].[0-9][0-9].[0-9]*) : ;;
-    *) echo "error: invalid tag '$TAG': expected vYY.MM or vYY.MM.N" >&2; exit 1 ;;
+    *[!0-9A-Za-z.+-]*) echo "error: invalid tag '$TAG': only [0-9A-Za-z.+-] allowed" >&2; exit 1 ;;
 esac
 case "$TAG" in
     .* | *..*) echo "error: invalid tag '$TAG': path-like component" >&2; exit 1 ;;
+esac
+VERSION=${TAG#v}
+SEMVER_RE='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+if ! printf '%s\n' "$VERSION" | grep -Eq "$SEMVER_RE"; then
+    echo "error: invalid tag '$TAG': expected SemVer vMAJOR.MINOR.PATCH" >&2
+    exit 1
+fi
+PRERELEASE=0
+case "${VERSION%%+*}" in
+    *-*) PRERELEASE=1 ;;
 esac
 
 CHANNELS="stable"
@@ -153,10 +170,10 @@ fi
 {
     echo "## $TAG — OpenWrt stable firmware"
     echo
-    echo "Built locally with \`scripts/build-firmware\` and published from the"
-    echo "maintainer workstation. **Built does not mean physically accepted**:"
-    echo "flash only firmware that passed the manual acceptance contract below"
-    echo "on your own hardware."
+    echo "SemVer version: \`$VERSION\`. Built locally with \`scripts/build-firmware\`"
+    echo "and published from the maintainer workstation. **Built does not mean"
+    echo "physically accepted**: flash only firmware that passed the manual"
+    echo "acceptance contract below on your own hardware."
     echo
     echo "### Build provenance"
     echo
@@ -187,8 +204,16 @@ if [ "$DRY_RUN" -eq 1 ]; then
 fi
 
 # ---- publish --------------------------------------------------------
-gh release create "$TAG" "$STAGE"/* \
-    --title "$TAG" \
-    --target "$REPO_SHA" \
-    --notes-file "$NOTES"
+if [ "$PRERELEASE" -eq 1 ]; then
+    gh release create "$TAG" "$STAGE"/* \
+        --title "$TAG" \
+        --target "$REPO_SHA" \
+        --notes-file "$NOTES" \
+        --prerelease
+else
+    gh release create "$TAG" "$STAGE"/* \
+        --title "$TAG" \
+        --target "$REPO_SHA" \
+        --notes-file "$NOTES"
+fi
 echo "published: $(gh release view "$TAG" --json url -q .url)"

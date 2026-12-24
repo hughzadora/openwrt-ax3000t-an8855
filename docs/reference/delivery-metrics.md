@@ -32,7 +32,7 @@ the verified archive SHA-256 is
 | Stable patch apply check | PASS | `git -C <clean v25.12.7 checkout> apply --check patches/stable/0001-add-an8855-target.patch` against peeled commit `9b2171e9c4934faed2e074f9075c26686b55b505` |
 | Stable `--prepare-only` | PASS | Fresh source tree pinned to v25.12.7; patch applied; pinned OpenWrt and requested feeds installed; pinned TurboACC setup completed; `make defconfig` retained target, package and APK mirror selections |
 | Full stable build | PASS | Clean tree at `a8348eb`: kernel compiled (842 s), images, OpenClash APK `0.48.002`, `build-manifest.json` and `SHA256SUMS.txt` written; initramfs factory image 24,379,392 bytes passes the 26 MiB gate |
-| Release tag contract | PASS | `--tag` values `../evil`, `v26.12/../../x`, `v26.12 ok`, `-rf`, `v26`, `v26.12x` are rejected before any `build/` path is touched; `v26.12` and `v26.12.1` proceed to the missing-artifact check. No staging directory is created or removed by a dry run |
+| Release tag contract | PASS | SemVer 2.0.0 `vMAJOR.MINOR.PATCH` contract: `--tag` values `0.1.0`, `v0.1`, `v01.0.0`, `v0.1.0/../x`, `v0.1.0 ok`, `-v0.1.0`, `v0.1.0-`, `v1.2.3.4` and `v26.12` are rejected before any `build/` path is touched; `v0.1.0`, `v0.1.0-rc.1` and `v1.2.3+build.4` proceed to staging; omitting `--tag` is rejected. No staging directory is created or removed by a dry run |
 | Stable channel pin | PASS | `--upstream-sha 1111…1111` is refused with the lock and `v25.12.7` values named; only the lock SHA or the released tag SHA is accepted |
 | Independent review | UNVERIFIED | Must review the final candidate tree after all edits |
 | Hosted CI | UNVERIFIED | Must run on the pushed draft PR head |
@@ -74,11 +74,11 @@ the verified archive SHA-256 is
   evidence in a step with no token or secret in its environment. The
   pull-request API is re-read before the fetch to confirm the head SHA has not
   moved.
-- `scripts/publish-release` validates the tag against the documented `vYY.MM[.N]`
-  contract and confines staging to `build/release-<tag>` before removing
-  anything; immutability is checked before staging, a remote tag without a
-  release must resolve to the manifest `repo_sha`, and dry runs stage into a
-  temporary directory that is discarded.
+- `scripts/publish-release` validates the tag against the SemVer 2.0.0
+  `vMAJOR.MINOR.PATCH` contract and confines staging to `build/release-<tag>`
+  before removing anything; immutability is checked before staging, a remote
+  tag without a release must resolve to the manifest `repo_sha`, and dry runs
+  stage into a temporary directory that is discarded.
 - The preserved `main` baseline contains an older commit whose body violates
   the imported Standard's 100-character body-line rule. The PR job validates
   only commits introduced by the task branch; the baseline history remains
