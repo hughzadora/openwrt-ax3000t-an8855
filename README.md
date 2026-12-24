@@ -7,6 +7,8 @@ app and the MaoFan theme/dashboard as the default LuCI theme; OpenClash is
 published as a separate `.apk` package to stay within the 26 MiB initramfs FIT
 limit.
 
+![CI](https://github.com/hughzadora/openwrt-ax3000t-an8855/actions/workflows/ci.yml/badge.svg)
+![License](https://img.shields.io/badge/license-GPL--2.0-blue.svg)
 [License](#license) · [Documentation portal](docs/README.md) ·
 [Repository index](INDEX.md) · [Development guide](docs/development/guide.md) ·
 [简体中文](README.zh-CN.md)
@@ -15,17 +17,17 @@ limit.
 
 - [Compatibility warning](#compatibility-warning)
 - [About](#about)
-- [Capabilities](#capabilities)
-- [Acknowledgements](#acknowledgements)
 - [Requirements](#requirements)
 - [Install and first build](#install-and-first-build)
-- [Configuration contract](#configuration-contract)
+- [Capabilities](#capabilities)
 - [Build outputs and flashing](#build-outputs-and-flashing)
+- [Configuration contract](#configuration-contract)
 - [Common commands](#common-commands)
 - [Releasing](#releasing)
 - [Repository structure](#repository-structure)
 - [Contribution and verification](#contribution-and-verification)
 - [Limitations](#limitations)
+- [Acknowledgements](#acknowledgements)
 - [Documentation](#documentation)
 - [License](#license)
 
@@ -47,48 +49,6 @@ stable releases remain the baseline, and only the AN8855 single-UBI board
 support is kept as a local delta (see [patches/README.md](patches/README.md)).
 Real household/office network topology and live router state belong in the
 private Homelab repository, not here.
-
-## Capabilities
-
-One repository control branch (`main`) selects one upstream source channel:
-OpenWrt stable release `v25.12.7`, pinned to the peeled commit in
-[patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT). Upstream provides the
-AN8855 switch driver but no single-UBI board target, so
-[patches/stable/0001-add-an8855-target.patch](patches/stable/0001-add-an8855-target.patch)
-and the shared DTS stay downstream deltas (see the
-[patch ledger](patches/README.md)). The former mainline snapshot channel was
-retired.
-
-| Capability | Implementation | Source of truth |
-| --- | --- | --- |
-| AN8855 single-UBI target | `patches/stable/` + `patches/common/` | [patches/README.md](patches/README.md) |
-| TurboACC LuCI application | Pinned `add_turboacc.sh` run in prepare; flow offloading, BBR CCA and fullcone NAT | [scripts/build-firmware](scripts/build-firmware) |
-| Tailscale + Tailscale community LuCI app | `tailscale` + `tokisaki-galaxy/luci-app-tailscale-community` | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) |
-| ttyd terminal + UPnP IGD | `ttyd` / `luci-app-ttyd`, `miniupnpd-nftables` / `luci-app-upnp`; LAN-only with UPnP `secure_mode` retained | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh), [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) |
-| MaoFan default theme/dashboard | `huladabang/luci-theme-maofan` feed; `luci-theme-maofan`, `luci-app-maofan`, `maofan-data`, `maofan-stun`; first-boot UCI activates MaoFan | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh), [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) |
-| USTC stable APK mirror | `CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/releases/25.12.7"` with `CONFIG_IMAGEOPT` and `CONFIG_VERSIONOPT` | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) |
-| OpenClash | Optional build from `kenzok8/small-package` as standalone `stable-luci-app-openclash*.apk`, not baked into the image | [scripts/build-firmware](scripts/build-firmware) |
-
-`stable` builds report `OpenWrt 25.12.7` in LuCI / `/etc/openwrt_release`, not
-`SNAPSHOT`. Set a root password over the trusted wired LAN before enabling or
-using the ttyd terminal.
-
-## Acknowledgements
-
-This firmware builds on upstream work from:
-
-- [OpenWrt](https://github.com/openwrt/openwrt) — base system, Filogic target
-  and AN8855 switch driver (stable release `v25.12.7`)
-- [kenzok8/small-package](https://github.com/kenzok8/small-package) —
-  optional `luci-app-openclash` and additional packages
-- [mufeng05/turboacc](https://github.com/mufeng05/turboacc) — TurboACC
-  acceleration, fullcone NAT and kernel/firewall patches
-- [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan)
-  — MaoFan LuCI theme and dashboard
-- [tokisaki-galaxy/luci-app-tailscale-community](https://github.com/tokisaki-galaxy/luci-app-tailscale-community)
-  — community Tailscale LuCI application
-- [vernesong/OpenClash](https://github.com/vernesong/OpenClash) — OpenClash
-  upstream maintained by the `small-package` feed
 
 ## Requirements
 
@@ -123,24 +83,38 @@ resolved upstream SHA and repository SHA. No firmware image is produced.
 Upstream source and build trees live under ignored `build/` state. The first
 full build may take several hours and requires substantial disk space.
 
-## Configuration contract
+## Capabilities
 
-Configuration is generated from canonical scripts, not documented as a second
-source of truth:
+One repository control branch (`main`) selects one upstream source channel:
+OpenWrt stable release `v25.12.7`, pinned to the peeled commit in
+[patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT). Upstream provides the
+AN8855 switch driver but no single-UBI board target, so
+[patches/stable/0001-add-an8855-target.patch](patches/stable/0001-add-an8855-target.patch)
+and the shared DTS stay downstream deltas (see the
+[patch ledger](patches/README.md)). The former mainline snapshot channel was
+retired.
 
-| Setting | Authoritative file | Scope and default | Reload / recovery |
-| --- | --- | --- | --- |
-| Target, compression, package selection, USTC stable APK mirror | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) | Build-time `.config.seed`; XZ initramfs, TurboACC, `luci-app-tailscale-community`, `ttyd`/`luci-app-ttyd`, `miniupnpd-nftables`/`luci-app-upnp`, MaoFan packages, `CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/releases/25.12.7"`; applied by `make defconfig` | Re-run `./scripts/build-firmware --channel stable --prepare-only`; adjust with `make menuconfig` in `build/upstream-stable` for local experiments |
-| First-boot LAN IP, disabled Wi-Fi, MaoFan default theme, ttyd and UPnP | [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) | Injected into `package/base-files/files/etc/uci-defaults/99-router-home-custom`; LAN `192.168.31.1`/24, Wi-Fi radios disabled until secure credentials are configured, `luci.main.mediaurlbase='/luci-static/maofan'`, ttyd enabled on `@lan` port 7681, UPnP enabled on `lan` with `secure_mode=1` | Runs once on first boot; change UCI on the device or edit the seed script and rebuild |
-| Upstream stable baseline | [patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT) | Exact peeled commit of `v25.12.7` read by `scripts/build-firmware`; `--upstream-sha` may only restate that lock or the released tag, never an arbitrary commit | Advance the lock in a reviewed commit after patch dry-run plus a successful channel build |
+| Capability | Implementation | Source of truth |
+| --- | --- | --- |
+| AN8855 single-UBI target | `patches/stable/` + `patches/common/` | [patches/README.md](patches/README.md) |
+| TurboACC LuCI application | Pinned `add_turboacc.sh` run in prepare; flow offloading, BBR CCA and fullcone NAT | [scripts/build-firmware](scripts/build-firmware) |
+| Tailscale + Tailscale community LuCI app | `tailscale` + `tokisaki-galaxy/luci-app-tailscale-community` | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) |
+| ttyd terminal + UPnP IGD | `ttyd` / `luci-app-ttyd`, `miniupnpd-nftables` / `luci-app-upnp`; LAN-only with UPnP `secure_mode` retained | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh), [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) |
+| MaoFan default theme/dashboard | `huladabang/luci-theme-maofan` feed; `luci-theme-maofan`, `luci-app-maofan`, `maofan-data`, `maofan-stun`; first-boot UCI activates MaoFan | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh), [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) |
+| USTC stable APK mirror | `CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/releases/25.12.7"` with `CONFIG_IMAGEOPT` and `CONFIG_VERSIONOPT` | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) |
+| OpenClash | Optional build from `kenzok8/small-package` as standalone `stable-luci-app-openclash*.apk`, not baked into the image | [scripts/build-firmware](scripts/build-firmware) |
 
-The seed enables `CONFIG_IMAGEOPT` and `CONFIG_VERSIONOPT` so `VERSION_REPO`
-is embedded in `/etc/apk/repositories.d/distfeeds.list`. OpenWrt 25.12 uses
-`.apk` packages, not `.ipk`/`opkg`.
+`stable` builds report `OpenWrt 25.12.7` in LuCI / `/etc/openwrt_release`, not
+`SNAPSHOT`. Set a root password over the trusted wired LAN before enabling or
+using the ttyd terminal.
+```mermaid
+flowchart LR
+    A[Stable source and pinned feeds] --> B[Prepare and configure]
+    B --> C[Compile firmware and OpenClash APK]
+    C --> D[Verify images and checksums]
+    D --> E[Publish immutable GitHub Release]
+```
 
-Never put real SSIDs, passwords, PPPoE credentials, Tailscale identities or
-private network inventory in these build inputs. Generic runtime configuration
-patterns are in [home-router.md](docs/operations/home-router.md).
 
 ## Build outputs and flashing
 
@@ -179,6 +153,25 @@ ssh root@192.168.31.1 'apk add /tmp/stable-luci-app-openclash*.apk luci-compat'
 
 `sysupgrade -n` discards the previous configuration; confirm the target image
 and recovery path before using it.
+
+## Configuration contract
+
+Configuration is generated from canonical scripts, not documented as a second
+source of truth:
+
+| Setting | Authoritative file | Scope and default | Reload / recovery |
+| --- | --- | --- | --- |
+| Target, compression, package selection, USTC stable APK mirror | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) | Build-time `.config.seed`; XZ initramfs, TurboACC, `luci-app-tailscale-community`, `ttyd`/`luci-app-ttyd`, `miniupnpd-nftables`/`luci-app-upnp`, MaoFan packages, `CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/releases/25.12.7"`; applied by `make defconfig` | Re-run `./scripts/build-firmware --channel stable --prepare-only`; adjust with `make menuconfig` in `build/upstream-stable` for local experiments |
+| First-boot LAN IP, disabled Wi-Fi, MaoFan default theme, ttyd and UPnP | [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) | Injected into `package/base-files/files/etc/uci-defaults/99-router-home-custom`; LAN `192.168.31.1`/24, Wi-Fi radios disabled until secure credentials are configured, `luci.main.mediaurlbase='/luci-static/maofan'`, ttyd enabled on `@lan` port 7681, UPnP enabled on `lan` with `secure_mode=1` | Runs once on first boot; change UCI on the device or edit the seed script and rebuild |
+| Upstream stable baseline | [patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT) | Exact peeled commit of `v25.12.7` read by `scripts/build-firmware`; `--upstream-sha` may only restate that lock or the released tag, never an arbitrary commit | Advance the lock in a reviewed commit after patch dry-run plus a successful channel build |
+
+The seed enables `CONFIG_IMAGEOPT` and `CONFIG_VERSIONOPT` so `VERSION_REPO`
+is embedded in `/etc/apk/repositories.d/distfeeds.list`. OpenWrt 25.12 uses
+`.apk` packages, not `.ipk`/`opkg`.
+
+Never put real SSIDs, passwords, PPPoE credentials, Tailscale identities or
+private network inventory in these build inputs. Generic runtime configuration
+patterns are in [home-router.md](docs/operations/home-router.md).
 
 ## Common commands
 
@@ -285,6 +278,23 @@ evidence matrix.
   repository gates or `--prepare-only`.
 - Real household/office network topology and live router state belong to the
   private Homelab source of truth, not this public firmware repository.
+
+## Acknowledgements
+
+This firmware builds on upstream work from:
+
+- [OpenWrt](https://github.com/openwrt/openwrt) — base system, Filogic target
+  and AN8855 switch driver (stable release `v25.12.7`)
+- [kenzok8/small-package](https://github.com/kenzok8/small-package) —
+  optional `luci-app-openclash` and additional packages
+- [mufeng05/turboacc](https://github.com/mufeng05/turboacc) — TurboACC
+  acceleration, fullcone NAT and kernel/firewall patches
+- [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan)
+  — MaoFan LuCI theme and dashboard
+- [tokisaki-galaxy/luci-app-tailscale-community](https://github.com/tokisaki-galaxy/luci-app-tailscale-community)
+  — community Tailscale LuCI application
+- [vernesong/OpenClash](https://github.com/vernesong/OpenClash) — OpenClash
+  upstream maintained by the `small-package` feed
 
 ## Documentation
 

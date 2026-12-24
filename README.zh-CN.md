@@ -6,6 +6,8 @@
 主题；OpenClash 作为独立 `.apk` 包发布，以保持在 26 MiB initramfs FIT 限制
 之内。
 
+![CI](https://github.com/hughzadora/openwrt-ax3000t-an8855/actions/workflows/ci.yml/badge.svg)
+![License](https://img.shields.io/badge/license-GPL--2.0-blue.svg)
 [许可证](#许可证) · [文档门户](docs/README.md) ·
 [仓库索引](INDEX.md) · [开发指南](docs/development/guide.md) ·
 [English](README.md)
@@ -17,17 +19,17 @@ Chinese mirror.
 
 - [兼容性警告](#兼容性警告)
 - [关于](#关于)
-- [功能与上游来源](#功能与上游来源)
-- [致谢](#致谢)
 - [环境要求](#环境要求)
 - [安装与首次构建](#安装与首次构建)
-- [配置约定](#配置约定)
+- [功能与上游来源](#功能与上游来源)
 - [构建产物与刷写](#构建产物与刷写)
+- [配置约定](#配置约定)
 - [常用命令](#常用命令)
 - [发布](#发布)
 - [仓库结构](#仓库结构)
 - [贡献与验证](#贡献与验证)
 - [限制](#限制)
+- [致谢](#致谢)
 - [文档](#文档)
 - [许可证](#许可证)
 
@@ -45,45 +47,6 @@ AN8855 目标使用单 UBI 分区布局，而原厂目标使用双分区。刷�
 上游稳定发行版始终是基线，仅 AN8855 单 UBI 板级支持作为本地增量保留（见
 [patches/README.md](patches/README.md)）。真实家庭/办公网络拓扑和在线路由器
 状态属于私有 Homelab 仓库，不在此处保存。
-
-## 功能与上游来源
-
-本仓库只有一个控制分支（`main`），选择一个上游源码通道：OpenWrt 稳定发行版
-`v25.12.7`，固定到 [patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT) 中的
-peeled 提交。上游提供了 AN8855 交换机驱动，但没有单 UBI 板级目标，因此
-[patches/stable/0001-add-an8855-target.patch](patches/stable/0001-add-an8855-target.patch)
-和共享 DTS 作为下游增量保留（见[补丁台账](patches/README.md)）。原有的主线
-snapshot 通道已退役。
-
-| 能力 | 实现 | 权威来源 |
-| --- | --- | --- |
-| AN8855 单 UBI 目标 | `patches/stable/` + `patches/common/` | [patches/README.md](patches/README.md) |
-| TurboACC LuCI 应用 | 准备阶段运行固定版本的 `add_turboacc.sh`；flow offloading、BBR 拥塞控制与 fullcone NAT | [scripts/build-firmware](scripts/build-firmware) |
-| Tailscale 与 Tailscale 社区 LuCI 应用 | `tailscale` + `tokisaki-galaxy/luci-app-tailscale-community` | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) |
-| ttyd 终端与 UPnP IGD | `ttyd` / `luci-app-ttyd`、`miniupnpd-nftables` / `luci-app-upnp`；仅 LAN 可用并保留 UPnP `secure_mode` | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh), [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) |
-| MaoFan 默认主题/仪表盘 | `huladabang/luci-theme-maofan` feed；`luci-theme-maofan`、`luci-app-maofan`、`maofan-data`、`maofan-stun`；首次启动通过 UCI 启用 MaoFan | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh), [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) |
-| USTC 稳定版 APK 镜像 | `CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/releases/25.12.7"`，启用 `CONFIG_IMAGEOPT` 与 `CONFIG_VERSIONOPT` | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) |
-| OpenClash | 由 `kenzok8/small-package` 可选构建为独立 `stable-luci-app-openclash*.apk`，不烧录进镜像 | [scripts/build-firmware](scripts/build-firmware) |
-
-`stable` 构建在 LuCI / `/etc/openwrt_release` 中报告 `OpenWrt 25.12.7`，而不是
-`SNAPSHOT`。启用或使用 ttyd 终端前，请先通过可信有线 LAN 设置 root 密码。
-
-## 致谢
-
-本固件基于以下上游工作构建：
-
-- [OpenWrt](https://github.com/openwrt/openwrt) — 基础系统、Filogic 目标与
-  AN8855 交换机驱动（稳定发行版 `v25.12.7`）
-- [kenzok8/small-package](https://github.com/kenzok8/small-package) —
-  可选 `luci-app-openclash` 及其他软件包
-- [mufeng05/turboacc](https://github.com/mufeng05/turboacc) — TurboACC 加速、
-  fullcone NAT 及内核/防火墙补丁
-- [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan)
-  — MaoFan LuCI 主题与仪表盘
-- [tokisaki-galaxy/luci-app-tailscale-community](https://github.com/tokisaki-galaxy/luci-app-tailscale-community)
-  — Tailscale 社区 LuCI 应用
-- [vernesong/OpenClash](https://github.com/vernesong/OpenClash) — 由
-  `small-package` feed 维护的 OpenClash 上游
 
 ## 环境要求
 
@@ -116,22 +79,35 @@ contract validated (resolve+prepare+defconfig), no compilation`，并显示解�
 上游源码和构建树位于被忽略的 `build/` 状态目录。首次完整构建可能耗时数小时，
 并需要大量磁盘空间。
 
-## 配置约定
+## 功能与上游来源
 
-配置由规范脚本生成，不在文档中重复维护为第二份真相来源：
+本仓库只有一个控制分支（`main`），选择一个上游源码通道：OpenWrt 稳定发行版
+`v25.12.7`，固定到 [patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT) 中的
+peeled 提交。上游提供了 AN8855 交换机驱动，但没有单 UBI 板级目标，因此
+[patches/stable/0001-add-an8855-target.patch](patches/stable/0001-add-an8855-target.patch)
+和共享 DTS 作为下游增量保留（见[补丁台账](patches/README.md)）。原有的主线
+snapshot 通道已退役。
 
-| 设置 | 权威文件 | 范围与默认值 | 重载/恢复 |
-| --- | --- | --- | --- |
-| 目标、压缩方式、包选择、USTC 稳定版 APK 镜像 | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) | 构建期 `.config.seed`；XZ initramfs、TurboACC、`luci-app-tailscale-community`、`ttyd`/`luci-app-ttyd`、`miniupnpd-nftables`/`luci-app-upnp`、MaoFan 软件包、`CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/releases/25.12.7"`；由 `make defconfig` 应用 | 重新运行 `./scripts/build-firmware --channel stable --prepare-only`；本地实验可在 `build/upstream-stable` 中执行 `make menuconfig` |
-| 首次启动 LAN IP、禁用 Wi-Fi、MaoFan 默认主题、ttyd 与 UPnP | [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) | 注入 `package/base-files/files/etc/uci-defaults/99-router-home-custom`；LAN `192.168.31.1`/24，Wi-Fi 射频在配置安全凭据前保持禁用，`luci.main.mediaurlbase='/luci-static/maofan'`，ttyd 在 `@lan` 端口 7681 启用，UPnP 在 `lan` 启用并保留 `secure_mode=1` | 首次启动时运行一次；可在设备上修改 UCI，或编辑 seed 脚本后重新构建 |
-| 上游稳定基线 | [patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT) | `scripts/build-firmware` 读取的 `v25.12.7` 精确 peeled 提交；`--upstream-sha` 只能重述该锁定值或发行标签，不能是任意提交 | 在补丁 dry-run 与通道构建成功后，通过评审提交推进锁定值 |
+| 能力 | 实现 | 权威来源 |
+| --- | --- | --- |
+| AN8855 单 UBI 目标 | `patches/stable/` + `patches/common/` | [patches/README.md](patches/README.md) |
+| TurboACC LuCI 应用 | 准备阶段运行固定版本的 `add_turboacc.sh`；flow offloading、BBR 拥塞控制与 fullcone NAT | [scripts/build-firmware](scripts/build-firmware) |
+| Tailscale 与 Tailscale 社区 LuCI 应用 | `tailscale` + `tokisaki-galaxy/luci-app-tailscale-community` | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) |
+| ttyd 终端与 UPnP IGD | `ttyd` / `luci-app-ttyd`、`miniupnpd-nftables` / `luci-app-upnp`；仅 LAN 可用并保留 UPnP `secure_mode` | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh), [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) |
+| MaoFan 默认主题/仪表盘 | `huladabang/luci-theme-maofan` feed；`luci-theme-maofan`、`luci-app-maofan`、`maofan-data`、`maofan-stun`；首次启动通过 UCI 启用 MaoFan | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh), [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) |
+| USTC 稳定版 APK 镜像 | `CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/releases/25.12.7"`，启用 `CONFIG_IMAGEOPT` 与 `CONFIG_VERSIONOPT` | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) |
+| OpenClash | 由 `kenzok8/small-package` 可选构建为独立 `stable-luci-app-openclash*.apk`，不烧录进镜像 | [scripts/build-firmware](scripts/build-firmware) |
 
-seed 启用 `CONFIG_IMAGEOPT` 和 `CONFIG_VERSIONOPT`，使 `VERSION_REPO` 写入
-`/etc/apk/repositories.d/distfeeds.list`。OpenWrt 25.12 使用 `.apk` 软件包，
-而不是 `.ipk`/`opkg`。
+`stable` 构建在 LuCI / `/etc/openwrt_release` 中报告 `OpenWrt 25.12.7`，而不是
+`SNAPSHOT`。启用或使用 ttyd 终端前，请先通过可信有线 LAN 设置 root 密码。
+```mermaid
+flowchart LR
+    A[稳定版源码与固定 feed] --> B[准备与配置]
+    B --> C[编译固件和 OpenClash APK]
+    C --> D[校验镜像与校验和]
+    D --> E[发布不可变 GitHub Release]
+```
 
-严禁在这些构建输入中写入真实 SSID、密码、PPPoE 凭据、Tailscale 身份或私有
-网络清单。通用运行时配置模式见 [home-router.md](docs/operations/home-router.md)。
 
 ## 构建产物与刷写
 
@@ -167,6 +143,23 @@ ssh root@192.168.31.1 'apk add /tmp/stable-luci-app-openclash*.apk luci-compat'
 ```
 
 `sysupgrade -n` 会丢弃原有配置；使用前请确认目标镜像和恢复路径。
+
+## 配置约定
+
+配置由规范脚本生成，不在文档中重复维护为第二份真相来源：
+
+| 设置 | 权威文件 | 范围与默认值 | 重载/恢复 |
+| --- | --- | --- | --- |
+| 目标、压缩方式、包选择、USTC 稳定版 APK 镜像 | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) | 构建期 `.config.seed`；XZ initramfs、TurboACC、`luci-app-tailscale-community`、`ttyd`/`luci-app-ttyd`、`miniupnpd-nftables`/`luci-app-upnp`、MaoFan 软件包、`CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/releases/25.12.7"`；由 `make defconfig` 应用 | 重新运行 `./scripts/build-firmware --channel stable --prepare-only`；本地实验可在 `build/upstream-stable` 中执行 `make menuconfig` |
+| 首次启动 LAN IP、禁用 Wi-Fi、MaoFan 默认主题、ttyd 与 UPnP | [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) | 注入 `package/base-files/files/etc/uci-defaults/99-router-home-custom`；LAN `192.168.31.1`/24，Wi-Fi 射频在配置安全凭据前保持禁用，`luci.main.mediaurlbase='/luci-static/maofan'`，ttyd 在 `@lan` 端口 7681 启用，UPnP 在 `lan` 启用并保留 `secure_mode=1` | 首次启动时运行一次；可在设备上修改 UCI，或编辑 seed 脚本后重新构建 |
+| 上游稳定基线 | [patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT) | `scripts/build-firmware` 读取的 `v25.12.7` 精确 peeled 提交；`--upstream-sha` 只能重述该锁定值或发行标签，不能是任意提交 | 在补丁 dry-run 与通道构建成功后，通过评审提交推进锁定值 |
+
+seed 启用 `CONFIG_IMAGEOPT` 和 `CONFIG_VERSIONOPT`，使 `VERSION_REPO` 写入
+`/etc/apk/repositories.d/distfeeds.list`。OpenWrt 25.12 使用 `.apk` 软件包，
+而不是 `.ipk`/`opkg`。
+
+严禁在这些构建输入中写入真实 SSID、密码、PPPoE 凭据、Tailscale 身份或私有
+网络清单。通用运行时配置模式见 [home-router.md](docs/operations/home-router.md)。
 
 ## 常用命令
 
@@ -265,6 +258,23 @@ git config core.hooksPath .githooks
 - 仓库门禁或 `--prepare-only` 不能证明完整固件编译及实机刷写验收。
 - 真实家庭/办公网络拓扑和在线路由器状态属于私有 Homelab 真相来源，不属于
   这个公开固件仓库。
+
+## 致谢
+
+本固件基于以下上游工作构建：
+
+- [OpenWrt](https://github.com/openwrt/openwrt) — 基础系统、Filogic 目标与
+  AN8855 交换机驱动（稳定发行版 `v25.12.7`）
+- [kenzok8/small-package](https://github.com/kenzok8/small-package) —
+  可选 `luci-app-openclash` 及其他软件包
+- [mufeng05/turboacc](https://github.com/mufeng05/turboacc) — TurboACC 加速、
+  fullcone NAT 及内核/防火墙补丁
+- [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan)
+  — MaoFan LuCI 主题与仪表盘
+- [tokisaki-galaxy/luci-app-tailscale-community](https://github.com/tokisaki-galaxy/luci-app-tailscale-community)
+  — Tailscale 社区 LuCI 应用
+- [vernesong/OpenClash](https://github.com/vernesong/OpenClash) — 由
+  `small-package` feed 维护的 OpenClash 上游
 
 ## 文档
 
