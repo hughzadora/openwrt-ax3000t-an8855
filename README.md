@@ -1,11 +1,8 @@
 # OpenWrt AX3000T (AN8855)
 
-Reproducible OpenWrt **stable release** firmware for the Xiaomi Mi Router
-AX3000T **AN8855 switch variant**. It produces a stock-U-Boot single-UBI image
-with Tailscale, TurboACC, ttyd terminal, UPnP, the Tailscale community LuCI
-app and the MaoFan theme/dashboard as the default LuCI theme; OpenClash is
-published as a separate `.apk` package to stay within the 26 MiB initramfs FIT
-limit.
+Reproducible OpenWrt **stable release** firmware for the Xiaomi Mi Router AX3000T
+**AN8855 switch variant**. The project adds the board support and single-UBI layout
+missing from upstream, and builds against the pinned OpenWrt `v25.12.7` release.
 
 ![CI](https://github.com/hughzadora/openwrt-ax3000t-an8855/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0-blue.svg)
@@ -13,300 +10,329 @@ limit.
 [Repository index](INDEX.md) · [Development guide](docs/development/guide.md) ·
 [简体中文](README.zh-CN.md)
 
-## Table of Contents
+## Table of contents
 
-- [Compatibility warning](#compatibility-warning)
+- [Compatibility and safety](#compatibility-and-safety)
 - [About](#about)
-- [Requirements](#requirements)
-- [Install and first build](#install-and-first-build)
-- [Capabilities](#capabilities)
-- [Build outputs and flashing](#build-outputs-and-flashing)
-- [Configuration contract](#configuration-contract)
-- [Common commands](#common-commands)
-- [Releasing](#releasing)
-- [Repository structure](#repository-structure)
-- [Contribution and verification](#contribution-and-verification)
+- [Prepare a build host](#prepare-a-build-host)
+- [Build step by step](#build-step-by-step)
+- [Inspect and verify artifacts](#inspect-and-verify-artifacts)
+- [Flash and first boot](#flash-and-first-boot)
+- [Troubleshooting](#troubleshooting)
+- [Recovery](#recovery)
+- [Release](#release)
 - [Limitations](#limitations)
+- [Repository map](#repository-map)
+- [Contribution and validation](#contribution-and-validation)
 - [Acknowledgements](#acknowledgements)
 - [Documentation](#documentation)
 - [License](#license)
 
-## Compatibility warning
+## Compatibility and safety
 
-This firmware is for the **AX3000T AN8855 hardware variant only**. Do not flash
-it to an unrelated AX3000T variant: the AN8855 target uses a single UBI layout,
-while the stock target uses dual partitions. Flashing the wrong layout can
-boot into recovery or permanently damage the router. Verify the exact hardware
-and keep a recovery path before proceeding. See
-[router-state.md](docs/reference/router-state.md) for layout and upgrade rules.
+This firmware is **only for the Xiaomi AX3000T AN8855 hardware variant**. The
+AN8855 target uses one UBI system partition. The ordinary AX3000T target uses a
+different, dual-partition layout. Never use an image for one layout on the other.
+Confirm the board and current partition layout before any write. An incorrect
+image or interrupted flash can make the router unbootable.
+
+The stock U-Boot load limit is 26 MiB for the initramfs FIT kernel image. The
+build enforces this limit. It applies to `*-initramfs-kernel.bin` / FIT files;
+the factory UBI container is not the file U-Boot loads directly.
 
 ## About
 
-This repository exists to produce reproducible OpenWrt stable firmware for one
-specific hardware variant: the Xiaomi Mi Router AX3000T with the AN8855 switch.
-It is maintained as a downstream build contract, not a fork of OpenWrt: upstream
-stable releases remain the baseline, and only the AN8855 single-UBI board
-support is kept as a local delta (see [patches/README.md](patches/README.md)).
+This repository is a downstream build contract for one specific AX3000T
+hardware variant, not a fork of OpenWrt. The repository control branch is
+`main`; the build channel is `stable`. These names describe different things.
+`stable` is pinned to OpenWrt `v25.12.7` and the exact source SHA in
+`patches/VERIFIED_COMMIT`. The AN8855 target patch and DTS are maintained
+downstream until upstream provides an equivalent target.
+
+The image includes LuCI, Tailscale and its community LuCI app, TurboACC, ttyd,
+UPnP, and the MaoFan theme/dashboard. Wi-Fi radios start disabled. OpenClash is
+built as a separate APK so the initramfs remains within the bootloader limit.
+After first boot, LuCI reports OpenWrt `25.12.7`, not `SNAPSHOT`. Package
+selection is owned by [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh);
+first-boot defaults are owned by
+[scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh).
 Real household/office network topology and live router state belong in the
 private Homelab repository, not here.
 
-## Requirements
+## Prepare a build host
 
-- Linux x86_64 or WSL2
-- At least 8 GB RAM and 80 GB free disk space
-- Bash, Git, curl, Python 3.8+ (repository validation checks), and a working
-  OpenWrt build environment (see [development guide](docs/development/guide.md))
-- Network access during preparation for upstream feeds, the MaoFan feed and the
-  TurboACC setup script
-- Optional proxy for domestic downloads:
-  `export ALL_PROXY=socks5h://host:port`
+- Use Linux x86_64. WSL2 is supported; keep the repository and build tree in the
+  Linux filesystem, not under `/mnt/c`, for reliable permissions and I/O.
+- Have at least 8 GB RAM and 80 GB free disk space; 16 GB RAM and 150 GB free
+  disk space are more comfortable for a full build.
+- Use a normal, non-root account with `sudo` for package installation.
+- Keep a stable network connection. Preparation fetches OpenWrt feeds and
+  pinned third-party sources; a full build downloads and compiles much more.
+- If downloads need a proxy, configure it in the current shell, for example
+  `export ALL_PROXY=socks5h://proxy-host:port`. Do not commit proxy credentials.
 
-## Install and first build
+On Debian or Ubuntu, install the packages listed by the OpenWrt build guide and
+used by this repository:
+
+```sh
+sudo apt update
+sudo apt install -y build-essential clang flex bison g++ gawk gcc-multilib \
+  g++-multilib gettext git libncurses-dev libssl-dev python3 \
+  python3-setuptools curl rsync swig unzip zlib1g-dev file wget ccache
+```
+
+For Arch Linux, see the package list in the
+[development guide](docs/development/guide.md). Other distributions should use
+their native equivalents. The build entrypoint also needs `patch`, `make`,
+`gcc`, `curl`, `git`, standard shell tools and `nproc` when available.
+
+## Build step by step
+
+Clone the repository and enter it:
 
 ```sh
 git clone https://github.com/HughZadora/openwrt-ax3000t-an8855.git
 cd openwrt-ax3000t-an8855
+```
 
-# Validate the stable contract without compiling (resolve, patch, feeds,
-# TurboACC setup, defconfig). Needs git/patch/curl/make and standard shell;
-# preparation also runs the fetched OpenWrt feeds script.
+Check that the host has enough free space and that the intended output path does
+not contain artifacts from a previous build. The default source and output paths
+are `build/upstream-stable` and `build/out-stable`; all generated state is
+ignored by Git. Begin a new build in a fresh clone, or pass absolute,
+previously unused paths with `--source-dir` and `--output-dir` (the build script
+changes into the source directory before compiling). Do not delete an existing
+output directory until you have inspected or backed up anything you need from it.
+
+First run the preparation stage. It resolves the pinned source, applies the
+AN8855 patch and DTS, fetches/installs feeds, prepares TurboACC and generates
+the target configuration. This can take time and requires network access, but
+does not compile firmware:
+
+```sh
 ./scripts/build-firmware --channel stable --prepare-only
+```
 
-# Or run the full build (needs the OpenWrt toolchain; takes hours).
+Success ends with `prepare-only: contract validated (resolve+prepare+defconfig),
+no compilation` and prints the upstream and repository SHAs. If preparation
+fails, keep the terminal output and inspect the first failing command before
+retrying. Do not proceed to flash based on a prepare-only result.
+
+Then build the firmware and separate OpenClash APK:
+
+```sh
 ./scripts/build-firmware --channel stable
 ```
 
-Expected result of `--prepare-only`: `[build-firmware:stable] prepare-only:
-contract validated (resolve+prepare+defconfig), no compilation`, with the
-resolved upstream SHA and repository SHA. No firmware image is produced.
+A first full build can take several hours. The command compiles, checks the
+initramfs size and required image files, then writes the artifacts and manifest
+to `build/out-stable/`. Its build log is `build/out-stable/build.log` after a
+successful run; a failed build log may remain beside the output directory as
+`build/out-stable-build.log`.
 
-Upstream source and build trees live under ignored `build/` state. The first
-full build may take several hours and requires substantial disk space.
+## Inspect and verify artifacts
 
-## Capabilities
+Expected output files under `build/out-stable/`:
 
-One repository control branch (`main`) selects one upstream source channel:
-OpenWrt stable release `v25.12.7`, pinned to the peeled commit in
-[patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT). Upstream provides the
-AN8855 switch driver but no single-UBI board target, so
-[patches/stable/0001-add-an8855-target.patch](patches/stable/0001-add-an8855-target.patch)
-and the shared DTS stay downstream deltas (see the
-[patch ledger](patches/README.md)). The former mainline snapshot channel was
-retired.
+- `stable-*-initramfs-factory.ubi` — temporary RAM boot image for the AN8855
+  single-UBI transition flow;
+- `stable-*-squashfs-sysupgrade.bin` — persistent firmware image;
+- `stable-luci-app-openclash*.apk` — separately built OpenClash package;
+- `SHA256SUMS.txt` — checksums of the three artifacts on a clean output path;
+- `build-manifest.json` — channel, upstream tag and SHA, feed SHAs, repository
+  SHA, build time and artifact names;
+- `build.log` — successful full build log.
 
-| Capability | Implementation | Source of truth |
+Check that the expected files exist and verify the listed checksums from the
+output directory:
+
+```sh
+(
+  cd build/out-stable || exit 1
+  ls -lh stable-*-initramfs-factory.ubi \
+    stable-*-squashfs-sysupgrade.bin stable-luci-app-openclash*.apk \
+    SHA256SUMS.txt build-manifest.json
+  sha256sum -c SHA256SUMS.txt
+)
+```
+
+All entries must report `OK`. The checksum file is generated by the build
+script before it writes the manifest and final log. Therefore, for unambiguous
+verification, build into a fresh output directory; do not reuse a directory
+containing older files or an earlier checksum file. If the checksum check fails,
+stop and rebuild into a new empty path rather than bypassing the check.
+
+Read `build-manifest.json` and confirm `channel` is `stable`, the upstream SHA
+matches the intended pinned build, and the repository SHA is the source revision
+you intended to build. A GitHub Release checksum file is generated separately
+and covers the staged release assets, including release manifests.
+
+## Flash and first boot
+
+Before flashing, connect by wired Ethernet and confirm the exact device and
+current layout. If OpenWrt boots, inspect its board and partition information:
+
+```sh
+ubus call system board
+cat /proc/mtd
+```
+
+Compare the board identity and partition names with the documented AN8855 target.
+If they do not clearly identify the expected device and layout, stop. Make a
+recoverable configuration backup and record the image filename and SHA-256.
+Follow the initramfs transition instructions validated for the device and current
+firmware. Do not copy a generic forced `mtd` command from an unrelated AX3000T
+guide. Once the router is running the confirmed AN8855 single-UBI initramfs, use
+the matching AN8855 sysupgrade image according to the project’s verified upgrade
+procedure.
+
+`sysupgrade -n` discards the previous configuration. Confirm that you can
+reconfigure the device and that the recovery path is available before using it.
+Do not cross-flash directly between the stock dual-partition target and this
+single-UBI target.
+
+On first boot, connect over trusted wired LAN. The default LAN address is
+`192.168.31.1`; Wi-Fi radios are disabled. Set a strong root password, configure
+Wi-Fi encryption and credentials, and only then enable Wi-Fi. Keep ttyd and
+UPnP on a trusted LAN; do not expose either service to WAN or an open wireless
+network. OpenClash is optional and installed separately from its APK. After any
+recovery or upgrade, confirm LAN access, WAN/link status, board identity and
+firmware version; reboot once to verify system and configuration persistence.
+
+## Troubleshooting
+
+| Symptom | Check | Safe next step |
 | --- | --- | --- |
-| AN8855 single-UBI target | `patches/stable/` + `patches/common/` | [patches/README.md](patches/README.md) |
-| TurboACC LuCI application | Pinned `add_turboacc.sh` run in prepare; flow offloading, BBR CCA and fullcone NAT | [scripts/build-firmware](scripts/build-firmware) |
-| Tailscale + Tailscale community LuCI app | `tailscale` + `tokisaki-galaxy/luci-app-tailscale-community` | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) |
-| ttyd terminal + UPnP IGD | `ttyd` / `luci-app-ttyd`, `miniupnpd-nftables` / `luci-app-upnp`; LAN-only with UPnP `secure_mode` retained | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh), [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) |
-| MaoFan default theme/dashboard | `huladabang/luci-theme-maofan` feed; `luci-theme-maofan`, `luci-app-maofan`, `maofan-data`, `maofan-stun`; first-boot UCI activates MaoFan | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh), [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) |
-| USTC stable APK mirror | `CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/releases/25.12.7"` with `CONFIG_IMAGEOPT` and `CONFIG_VERSIONOPT` | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) |
-| OpenClash | Optional build from `kenzok8/small-package` as standalone `stable-luci-app-openclash*.apk`, not baked into the image | [scripts/build-firmware](scripts/build-firmware) |
+| `--prepare-only` cannot fetch a source/feed | Network, DNS, proxy and the first failed URL in the output | Restore connectivity or set `ALL_PROXY`, then rerun preparation; do not change the source pin to work around a transient fetch error. |
+| Patch dry-run fails or target is missing | Upstream SHA and patch error context | Stop. The pinned baseline/patch contract needs investigation; do not force-apply the patch. |
+| `feeds update` or TurboACC setup fails | First network or script error and available disk space | Fix the reported dependency/network issue, then rerun preparation. Keep the error log for diagnosis. |
+| `make` reports missing host tools or runs out of memory/disk | Available RAM, swap, free space and the first compiler error | Install the missing package or reduce parallelism with `--jobs N`; free space before retrying. |
+| Initramfs size gate fails | `*-initramfs-kernel.bin` size and selected packages | Reduce optional packages in a controlled build configuration and rebuild. Do not use `STRICT=0` for a flash candidate. |
+| Expected image or OpenClash APK is missing | Build log and selected target/profile | Stop and inspect the earliest build error. Never substitute an image for another AX3000T layout. |
+| `sha256sum -c` fails | Whether the output path held files from an earlier build | Preserve the directory for diagnosis and build again to a new, empty output path. |
+| Device boots to recovery or is unreachable after a write | Image target, current layout, power and wired connection | Stop repeated writes; identify the current state using the recovery section below. |
 
-`stable` builds report `OpenWrt 25.12.7` in LuCI / `/etc/openwrt_release`, not
-`SNAPSHOT`. Set a root password over the trusted wired LAN before enabling or
-using the ttyd terminal.
-```mermaid
-flowchart LR
-    A[Stable source and pinned feeds] --> B[Prepare and configure]
-    B --> C[Compile firmware and OpenClash APK]
-    C --> D[Verify images and checksums]
-    D --> E[Publish immutable GitHub Release]
-```
+More build diagnostics are in the
+[development guide](docs/development/guide.md). Do not publish logs containing
+credentials, SSIDs, MAC addresses, private IP plans, Tailscale identities or
+local user paths.
 
+## Recovery
 
-## Build outputs and flashing
+Choose the row that matches the device’s actual state. If the board variant or
+partition layout is unknown, stop before writing anything and identify it first.
 
-Firmware images, the OpenClash package, checksums and a build manifest are
-collected under `build/out-stable/`:
-
-- `stable-*-initramfs-factory.ubi` — temporary RAM boot image;
-- `stable-*-squashfs-sysupgrade.bin` — persistent sysupgrade image;
-- `stable-luci-app-openclash*.apk` — optional OpenClash package;
-- `SHA256SUMS.txt`;
-- `build-manifest.json` — channel, upstream tag/branch, exact upstream SHA,
-  upstream feed SHAs, repository SHA, timestamps.
-
-The recommended sequence is initramfs first, then persistent sysupgrade:
-
-```sh
-# From the stock/recovery system.
-scp build/out-stable/stable-*-initramfs-factory.ubi root@192.168.31.1:/tmp/
-ssh root@192.168.31.1 \
-  'set -- /tmp/stable-*-initramfs-factory.ubi; [ "$#" -eq 1 ] && [ -f "$1" ] || exit 1; mtd -f write "$1" ubi && reboot'
-
-# After the router boots the RAM system.
-scp build/out-stable/stable-*-squashfs-sysupgrade.bin root@192.168.31.1:/tmp/
-ssh root@192.168.31.1 \
-  'sysupgrade -n /tmp/stable-*-squashfs-sysupgrade.bin'
-```
-
-After first boot, set a root password and configure Wi-Fi encryption before
-connecting the router to an untrusted network. Do not expose ttyd or UPnP on
-open Wi-Fi or WAN. Install OpenClash separately:
-
-```sh
-scp build/out-stable/stable-luci-app-openclash*.apk root@192.168.31.1:/tmp/
-ssh root@192.168.31.1 'apk add /tmp/stable-luci-app-openclash*.apk luci-compat'
-```
-
-`sysupgrade -n` discards the previous configuration; confirm the target image
-and recovery path before using it.
-
-## Configuration contract
-
-Configuration is generated from canonical scripts, not documented as a second
-source of truth:
-
-| Setting | Authoritative file | Scope and default | Reload / recovery |
-| --- | --- | --- | --- |
-| Target, compression, package selection, USTC stable APK mirror | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) | Build-time `.config.seed`; XZ initramfs, TurboACC, `luci-app-tailscale-community`, `ttyd`/`luci-app-ttyd`, `miniupnpd-nftables`/`luci-app-upnp`, MaoFan packages, `CONFIG_VERSION_REPO="https://mirrors.ustc.edu.cn/openwrt/releases/25.12.7"`; applied by `make defconfig` | Re-run `./scripts/build-firmware --channel stable --prepare-only`; adjust with `make menuconfig` in `build/upstream-stable` for local experiments |
-| First-boot LAN IP, disabled Wi-Fi, MaoFan default theme, ttyd and UPnP | [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) | Injected into `package/base-files/files/etc/uci-defaults/99-router-home-custom`; LAN `192.168.31.1`/24, Wi-Fi radios disabled until secure credentials are configured, `luci.main.mediaurlbase='/luci-static/maofan'`, ttyd enabled on `@lan` port 7681, UPnP enabled on `lan` with `secure_mode=1` | Runs once on first boot; change UCI on the device or edit the seed script and rebuild |
-| Upstream stable baseline | [patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT) | Exact peeled commit of `v25.12.7` read by `scripts/build-firmware`; `--upstream-sha` may only restate that lock or the released tag, never an arbitrary commit | Advance the lock in a reviewed commit after patch dry-run plus a successful channel build |
-
-The seed enables `CONFIG_IMAGEOPT` and `CONFIG_VERSIONOPT` so `VERSION_REPO`
-is embedded in `/etc/apk/repositories.d/distfeeds.list`. OpenWrt 25.12 uses
-`.apk` packages, not `.ipk`/`opkg`.
-
-Never put real SSIDs, passwords, PPPoE credentials, Tailscale identities or
-private network inventory in these build inputs. Generic runtime configuration
-patterns are in [home-router.md](docs/operations/home-router.md).
-
-## Common commands
-
-| Task | Command |
+| Device state | Action |
 | --- | --- |
-| Validate repository | `./scripts/repository-check` |
-| Validate committed rebuild structure | `node scripts/rebuild-gate.mjs` |
-| Check formatting and links | `./scripts/check-format && ./scripts/check-links` |
-| Enable the native commit hook | `git config core.hooksPath .githooks` |
-| Validate stable contract (no compile) | `./scripts/build-firmware --channel stable --prepare-only` |
-| Full build | `./scripts/build-firmware --channel stable` |
-| Configure packages | `cd build/upstream-stable && make menuconfig` |
-| Compile OpenClash | `cd build/upstream-stable && make package/feeds/small_package/luci-app-openclash/compile V=s` |
-| Validate initramfs size | `STRICT=1 scripts/check-image-size.sh build/upstream-stable/bin/targets/mediatek/filogic` |
-| Publish a release | `./scripts/publish-release --tag v0.1.0 --dry-run` then `./scripts/publish-release --tag v0.1.0` |
+| Stock firmware, dual-partition layout | Do not run this project’s sysupgrade image directly. Use only the verified initramfs transition procedure for this exact AN8855 device and stock recovery state. If that procedure is unavailable or the image cannot be authenticated, stop and use the vendor recovery path. |
+| Confirmed AN8855 single-UBI OpenWrt boots | Back up configuration and preserve a known recovery route. Use the matching AN8855 sysupgrade image and follow the project upgrade procedure; `-n` means configuration is erased. |
+| Confirmed AN8855 initramfs boots in RAM | Verify board identity and image provenance, then use the matching persistent sysupgrade image. If either is uncertain, do not write. |
+| Router does not boot normally | Stop repeated flash attempts. Use the documented stock/vendor recovery path for the exact hardware and current state, or seek hardware-specific recovery support. This repository does not define a universal button sequence or forced partition write. |
 
-## Releasing
+For any recovery attempt, first disconnect other network links, use a known-good
+power supply and wired Ethernet, and record the LEDs and current boot/recovery
+screen without changing partitions. Confirm the exact model, image filename and
+SHA-256 against the build or Release checksum. If the vendor recovery procedure
+for this hardware is known and available, follow that procedure exactly; if not,
+stop and obtain hardware-specific instructions before writing. Once OpenWrt
+boots, confirm LAN access, WAN/link status, board identity and firmware version;
+then reboot once and confirm the system and configuration persist. Configure a
+root password and encrypted Wi-Fi before enabling wireless access.
 
-Firmware is built locally with `scripts/build-firmware` and published with
-`scripts/publish-release`. Automatic GitHub Actions firmware builds are
-retired: hosted CI runs only cheap repository gates, the commit policy and the
-PR body contract.
+The recovery principles and layout facts are maintained in
+[router-state.md](docs/reference/router-state.md). A successful build or
+published Release is not proof of physical flash or recovery acceptance.
 
-```sh
-./scripts/build-firmware --channel stable
-./scripts/publish-release --tag v0.1.0 --dry-run
-./scripts/publish-release --tag v0.1.0
-```
+## Release
 
-Release tags follow SemVer 2.0.0 as `vMAJOR.MINOR.PATCH`, with optional
-`-PRERELEASE` and `+BUILD` suffixes; `--tag` is required so the version is
-chosen deliberately. `scripts/publish-release` stages the stable images,
-OpenClash package and build manifest, writes `SHA256SUMS.txt`, and creates one
-immutable GitHub Release targeting the commit recorded in the build manifest.
-Prerelease tags are published as GitHub prereleases. It refuses an existing
-tag or release; `--dry-run` verifies the inputs without publishing.
-
-A release proves **built artifacts**, never physical flash acceptance. Flash
-only firmware that passed the manual acceptance contract in the release notes.
-
-## Repository structure
-
-See [INDEX.md](INDEX.md) for the complete selective repository map with path
-responsibilities and verification/release entry points.
-
-```text
-INDEX.md                         Repository index (path ownership map)
-README.md                        Product entry point
-README.zh-CN.md                  Simplified Chinese README mirror
-rebuild-evidence.json            Whole-product baseline dispositions
-docs/                            Authoritative development/operations/reference docs
-docs/README.md                   Documentation portal and presentation contract
-patches/                         Stable AN8855 delta + ownership ledger
-scripts/build-firmware           Repository-native build entrypoint
-scripts/publish-release          Publish locally built firmware as one release
-scripts/generate-config-seed.sh  Authoritative .config seed
-scripts/inject-firstboot-defaults.sh  Authoritative first-boot UCI defaults
-scripts/check-format             Tracked text formatting check
-scripts/check-links              Relative Markdown link/anchor check
-scripts/repository-check         Combined project-native gate
-scripts/rebuild-gate.mjs         Whole-product rebuild structure gate
-docs/reference/rebuild-evidence.md  Rebuild evidence and recovery record
-.github/workflows/               Cheap hosted gates and PR contract
-.githooks/commit-msg             Native Git commit-msg hook
-build/                           Ignored upstream source/build/output trees
-```
-
-## Contribution and verification
-
-Run the project-native repository validation locally before committing:
+Firmware is built locally; GitHub Actions runs repository gates, not firmware
+compilation. After verifying a build, preview a deliberate SemVer release tag
+and then publish it:
 
 ```sh
-./scripts/repository-check
+./scripts/publish-release --tag v1.2.3 --dry-run
+./scripts/publish-release --tag v1.2.3
 ```
 
-It checks required files, shell/Python syntax, executable bits, SHA-pinned
-external Actions, tracked-output exclusion, formatting (`scripts/check-format`)
-and relative Markdown links (`scripts/check-links`).
-
-Commits follow Conventional Commits with non-empty `Why:` and `How:` body
-sections, enforced by the pinned `@rill/standard` release. Install the repository
-governance dependencies (they are separate from the firmware toolchain), then
-enable the native hook once per clone:
+The publisher refuses an existing tag/release and targets the repository commit recorded in the manifest. The Release contains
+`manifest-stable.json` alongside the three build artifacts. Verify the four
+listed release files from a freshly downloaded asset directory:
 
 ```sh
-npm ci
-git config core.hooksPath .githooks
+(
+  cd /path/to/downloaded-release-assets || exit 1
+  sha256sum -c SHA256SUMS.txt
+)
 ```
 
-The same policy runs in the hosted `Commit policy` CI job; the PR body contract
-requires `## Summary` and `## Validation`. See the
-[development guide](docs/development/guide.md) for the full workflow and
-[delivery-metrics.md](docs/reference/delivery-metrics.md) for the Standard
-evidence matrix.
+All four entries must report `OK`. A Release proves that artifacts were built and
+published, not that a router passed physical acceptance.
 
 ## Limitations
 
-- Only the OpenWrt stable `v25.12.7` channel is supported; the mainline
-  snapshot channel was retired.
-- TurboACC setup script and feed commits are locked in `scripts/build-firmware`.
-  The upstream setup script internally clones its default branch, so its copied
-  TurboACC payload may not match the pinned setup-script revision.
-- Full firmware compilation and physical flash acceptance are not proved by
-  repository gates or `--prepare-only`.
-- Real household/office network topology and live router state belong to the
-  private Homelab source of truth, not this public firmware repository.
+- Only the OpenWrt stable `v25.12.7` channel is supported.
+- The pinned TurboACC setup script clones its payload repository's default branch;
+  that nested payload is not fully pinned by this build contract.
+- Repository gates and `--prepare-only` do not prove a full firmware build or
+  physical flash/recovery acceptance.
+- Real network topology and live router state belong in the private Homelab
+  source of truth, not this public repository.
+
+## Repository map
+
+See [INDEX.md](INDEX.md) for the full path ownership map.
+
+| Path | Purpose |
+| --- | --- |
+| `scripts/build-firmware` | Single supported build entrypoint |
+| `scripts/publish-release` | Immutable GitHub Release publisher |
+| `scripts/generate-config-seed.sh` | Build-time package and target selection |
+| `scripts/inject-firstboot-defaults.sh` | First-boot device defaults |
+| `scripts/check-image-size.sh` | 26 MiB initramfs FIT gate |
+| `patches/` | AN8855 downstream delta and ownership ledger |
+| `docs/` | Development, operations and hardware references |
+| `build/` | Ignored local source, build and output state |
+
+## Contribution and validation
+
+Install repository governance tools and run the native validation gate:
+
+```sh
+npm ci
+./scripts/repository-check
+```
+
+The gate checks required files, script syntax, pinned Actions, generated output,
+formatting and relative Markdown links. Commits use Conventional Commits and
+must include non-empty `Why:` and `How:` sections. Enable the native commit hook
+once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+PRs require `## Summary` and `## Validation`. The hosted checks validate the PR
+head; they do not compile firmware. See the
+[development guide](docs/development/guide.md) for contribution details.
 
 ## Acknowledgements
 
-This firmware builds on upstream work from:
-
-- [OpenWrt](https://github.com/openwrt/openwrt) — base system, Filogic target
-  and AN8855 switch driver (stable release `v25.12.7`)
-- [kenzok8/small-package](https://github.com/kenzok8/small-package) —
-  optional `luci-app-openclash` and additional packages
-- [mufeng05/turboacc](https://github.com/mufeng05/turboacc) — TurboACC
-  acceleration, fullcone NAT and kernel/firewall patches
-- [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan)
-  — MaoFan LuCI theme and dashboard
-- [tokisaki-galaxy/luci-app-tailscale-community](https://github.com/tokisaki-galaxy/luci-app-tailscale-community)
-  — community Tailscale LuCI application
-- [vernesong/OpenClash](https://github.com/vernesong/OpenClash) — OpenClash
-  upstream maintained by the `small-package` feed
+This firmware builds on [OpenWrt](https://github.com/openwrt/openwrt),
+[kenzok8/small-package](https://github.com/kenzok8/small-package),
+[mufeng05/turboacc](https://github.com/mufeng05/turboacc),
+[huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan),
+[tokisaki-galaxy/luci-app-tailscale-community](https://github.com/tokisaki-galaxy/luci-app-tailscale-community),
+and [vernesong/OpenClash](https://github.com/vernesong/OpenClash).
 
 ## Documentation
 
-- [Documentation portal](docs/README.md) — authoritative ownership, language
-  contract and presentation contract
-- [Repository index](INDEX.md) — path responsibility map
+- [Documentation portal](docs/README.md)
+- [Repository index](INDEX.md)
 - [Development guide](docs/development/guide.md)
 - [Router operations](docs/operations/home-router.md)
-- [Router firmware reference](docs/reference/router-state.md)
-- [Delivery metrics and evidence](docs/reference/delivery-metrics.md)
+- [Router firmware and recovery reference](docs/reference/router-state.md)
+- [Delivery metrics and rebuild evidence](docs/reference/delivery-metrics.md)
 - [Patch ownership ledger](patches/README.md)
-- [Script entrypoints](scripts/README.md)
+- [Build/release scripts](scripts/README.md)
 
 ## License
 
