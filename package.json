@@ -1,8 +1,9 @@
 {
   "name": "openwrt-ax3000t-an8855-governance",
   "private": true,
+  "packageManager": "bun@1.5.0",
   "scripts": {
-    "test:standard": "node --test scripts/*.test.mjs"
+    "test:standard": "bun test scripts/*.test.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

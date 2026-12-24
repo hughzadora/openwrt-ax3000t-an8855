@@ -23,7 +23,7 @@ The product entry point is [README.md](README.md); the documentation portal is
 | --- | --- | --- |
 | [scripts/build-firmware](scripts/build-firmware) | Single build entrypoint: resolve stable tag SHA, prepare patches/feeds/TurboACC/defconfig, compile, validate, record | Build or validate the firmware contract |
 | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) | Authoritative `.config` seed: target, compression, curated packages, optional OpenClash, TurboACC/MaoFan/Tailscale/ttyd/UPnP, USTC stable APK mirror | Change the baked-in package or mirror configuration |
-| [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) | Authoritative first-boot `uci-defaults`: LAN IP, disabled Wi-Fi, MaoFan default theme, LAN-only ttyd and UPnP | Change first-boot device defaults |
+| [scripts/inject-firstboot-defaults.sh](scripts/inject-firstboot-defaults.sh) | Authoritative first-boot `uci-defaults`: LAN IP, enabled Wi-Fi radios, MaoFan default theme, LAN-only ttyd and UPnP | Change first-boot device defaults |
 | [scripts/publish-release](scripts/publish-release) | Publish locally built stable artifacts as an immutable GitHub Release | Release verified local build outputs |
 | [scripts/check-image-size.sh](scripts/check-image-size.sh) | Enforce the 26 MiB initramfs FIT limit and print the flashing manifest | Check or tune image size |
 | [scripts/README.md](scripts/README.md) | Script contracts and boundaries | Find the right entrypoint |
@@ -45,7 +45,7 @@ The product entry point is [README.md](README.md); the documentation portal is
 | [scripts/check-format](scripts/check-format) | Python 3.8+ tracked text formatting check | Diagnose formatting failures |
 | [scripts/check-links](scripts/check-links) | Python 3.8+ relative Markdown link/anchor check | Diagnose link failures |
 | [commitlint.config.mjs](commitlint.config.mjs) | Directly imports `commitlintConfig` from the pinned Rill Standard package | Inspect the distributed commit policy |
-| [package.json](package.json) and [package-lock.json](package-lock.json) | Pin `@rill/standard@0.1.42` release archive, integrity and commitlint CLI dependencies | Reproduce repository governance tools |
+| [package.json](package.json) and [bun.lock](bun.lock) | Pin `@rill/standard@0.1.42` and commitlint CLI dependencies with Bun | Reproduce repository governance tools with Bun |
 | [standard-evidence.json](standard-evidence.json) | Complete 17-outcome Standard map, implementation and evidence | Inspect current gate status |
 | [rebuild-evidence.json](rebuild-evidence.json) | Authoritative whole-product baseline dispositions for the v0.1.42 rebuild gate | Change approved rebuild scope or retention |
 | [scripts/rebuild-gate.mjs](scripts/rebuild-gate.mjs) | Generates native Git baseline/candidate snapshots and calls `checkRebuildGate` | Verify rebuild structure on the exact candidate |

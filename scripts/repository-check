@@ -25,7 +25,7 @@ for f in \
   INDEX.md \
   AGENTS.md \
   package.json \
-  package-lock.json \
+  bun.lock \
   commitlint.config.mjs \
   standard-evidence.json \
   rebuild-evidence.json \
@@ -33,6 +33,7 @@ for f in \
   scripts/standard-evidence.mjs \
   scripts/standard-acceptance.mjs \
   scripts/standard-evidence-check.test.mjs \
+  scripts/firstboot-defaults.test.mjs \
   scripts/rebuild-gate.mjs \
   scripts/rebuild-gate.test.mjs \
   docs/README.md \
@@ -85,23 +86,23 @@ do
   fi
 done
 
-if command -v node >/dev/null 2>&1; then
-  for js in commitlint.config.mjs scripts/standard-evidence-check.mjs scripts/standard-evidence.mjs scripts/standard-acceptance.mjs scripts/standard-evidence-check.test.mjs scripts/rebuild-gate.mjs scripts/rebuild-gate.test.mjs; do
-    if node --check "$js"; then
+if command -v bun >/dev/null 2>&1; then
+  for js in commitlint.config.mjs scripts/standard-evidence-check.mjs scripts/standard-evidence.mjs scripts/standard-acceptance.mjs scripts/standard-evidence-check.test.mjs scripts/firstboot-defaults.test.mjs scripts/rebuild-gate.mjs scripts/rebuild-gate.test.mjs; do
+    if bun build --no-bundle --external '*' --outfile=/dev/null "$js" >/dev/null; then
       pass "JavaScript syntax $js"
     else
       fail_one "invalid JavaScript syntax: $js"
     fi
   done
-  for json in standard-evidence.json rebuild-evidence.json package.json package-lock.json; do
-    if node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' "$json"; then
+  for json in standard-evidence.json rebuild-evidence.json package.json; do
+    if bun -e 'JSON.parse(await Bun.file(process.argv[1]).text())' "$json"; then
       pass "JSON syntax $json"
     else
       fail_one "invalid JSON: $json"
     fi
   done
 else
-  fail_one 'node is required for Rill Standard validation'
+  fail_one 'bun 1.5.0 is required for Rill Standard validation'
 fi
 
 if [ "$have_python" -eq 1 ]; then

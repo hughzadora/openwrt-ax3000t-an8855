@@ -30,9 +30,9 @@ for sha in $(git rev-list "$RANGE"); do
     printf 'FAIL: commit %s has an empty or comment-only message\n' "$sha" >&2
     exit 1
   fi
-  if ! ./node_modules/.bin/commitlint --strict --config commitlint.config.mjs --edit "$TMP" >/dev/null; then
+  if ! bunx --no-install commitlint --strict --config commitlint.config.mjs --edit "$TMP" >/dev/null; then
     printf 'FAIL: commit %s violates the Rill Standard commit policy\n' "$sha" >&2
-    ./node_modules/.bin/commitlint --strict --config commitlint.config.mjs --edit "$TMP" >&2 || true
+    bunx --no-install commitlint --strict --config commitlint.config.mjs --edit "$TMP" >&2 || true
     exit 1
   fi
   count=$((count + 1))

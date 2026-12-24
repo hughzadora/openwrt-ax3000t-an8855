@@ -25,6 +25,7 @@ Authoritative owners for the facts this guide does not own:
 | OS | Linux x86_64 (WSL2 supported) | Ubuntu 22.04+ / Debian 12+ |
 | RAM | 8 GB | 16 GB+ |
 | Disk | 80 GB free | 150 GB+ (for ccache/sstate) |
+| Repository tooling | Bun 1.5.0 | Pinned in `package.json` |
 | Proxy | SOCKS5 for China mainland | `ALL_PROXY=socks5h://host:port` |
 
 ### Required Packages
@@ -143,10 +144,10 @@ commit, pins it in `patches/VERIFIED_COMMIT`, applies `patches/stable/`,
 installs pinned feeds (`kenzok8/small-package`, `tokisaki-galaxy/luci-app-tailscale-community`,
 `huladabang/luci-theme-maofan`), runs the pinned TurboACC setup script, and
 seeds TurboACC, `luci-app-tailscale-community`, `ttyd`, `luci-app-upnp`,
-MaoFan and the USTC stable APK mirror. First-boot defaults activate MaoFan as
-the default theme, keep Wi-Fi disabled until secure credentials are configured,
-and constrain ttyd/UPnP to the trusted LAN. Set a root password over the trusted
-wired LAN before enabling or using ttyd.
+MaoFan and the USTC stable APK mirror. First-boot defaults activate MaoFan and
+keep Wi-Fi radios enabled; they do not include private credentials. The factory
+preset enables ttyd and LAN UPnP, so set a strong root password and configure
+Wi-Fi encryption before connecting clients. Keep ttyd/UPnP on the trusted LAN.
 
 - `stable` builds report `OpenWrt 25.12.7` in LuCI / `/etc/openwrt_release`,
   not `SNAPSHOT rXXXX`.
@@ -261,26 +262,26 @@ Release history lives in tags and GitHub Releases, not in a changelog file.
 ./scripts/check-links
 
 # Rill Standard evidence, rebuild structure and commit policy
-npm ci
-npm run test:standard
+bun install --frozen-lockfile
+bun run test:standard
 # Run after the candidate changes are committed; this compares Git trees.
-node scripts/rebuild-gate.mjs
+bun run scripts/rebuild-gate.mjs
 ./scripts/standard-evidence-check.mjs standard-evidence.json draft
 ./scripts/commit-policy-check main..HEAD
 
-# Shell and JavaScript syntax (keep runtime types separate)
+# Shell and JavaScript syntax
 for s in scripts/*.sh scripts/build-firmware scripts/commit-policy-check \
   scripts/publish-release scripts/pull-request-check scripts/repository-check \
   .githooks/commit-msg; do
   sh -n "$s" 2>/dev/null || bash -n "$s"
 done
 python3 -c 'import ast; ast.parse(open("scripts/check-format").read()); ast.parse(open("scripts/check-links").read())'
-node --check commitlint.config.mjs
-node --check scripts/standard-evidence-check.mjs
-node --check scripts/standard-acceptance.mjs
-node --check scripts/standard-evidence.mjs
-node --check scripts/rebuild-gate.mjs
-node --check scripts/rebuild-gate.test.mjs
+# JavaScript syntax only (bun --check runs test files)
+for s in commitlint.config.mjs scripts/standard-evidence-check.mjs \
+  scripts/standard-acceptance.mjs scripts/standard-evidence.mjs \
+  scripts/rebuild-gate.mjs scripts/rebuild-gate.test.mjs; do
+  bun build --no-bundle --external '*' --outfile=/dev/null "$s"
+done
 
 # Stable contract without compiling
 ./scripts/build-firmware --channel stable --prepare-only

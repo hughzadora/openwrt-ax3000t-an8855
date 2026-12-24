@@ -15,7 +15,7 @@ cat > "$UCIDEF_DIR/99-router-home-custom" <<'EOF'
 #!/bin/sh
 # First-boot defaults:
 #   1) LAN default IP 192.168.31.1 (Xiaomi convention)
-#   2) Wi-Fi radios disabled until the owner configures secure credentials
+#   2) Wi-Fi radios enabled on first boot
 #   3) MaoFan registered as the default LuCI theme
 #   4) ttyd terminal and UPnP enabled only on the trusted wired LAN interface
 #      (UPnP retains secure_mode so LAN clients cannot forward arbitrary ports)
@@ -25,13 +25,10 @@ uci -q set network.lan.ipaddr='192.168.31.1'
 uci -q set network.lan.netmask='255.255.255.0'
 uci -q commit network
 
-# --- Wi-Fi remains disabled until secure credentials are configured ---
-# An open SSID would make the LAN-only web terminal reachable by nearby
-# unauthenticated clients. Configure encryption and credentials, then enable
-# the radios from LuCI or UCI.
+# --- Wi-Fi radios enabled on first boot ---
 for radio in radio0 radio1; do
     [ -n "$(uci -q get wireless.$radio)" ] || continue
-    uci -q set wireless.$radio.disabled='1'
+    uci -q set wireless.$radio.disabled='0'
 done
 uci -q commit wireless
 

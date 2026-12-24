@@ -35,7 +35,7 @@ recovery branches from it without resetting `main`.
 | Firmware build | `scripts/build-firmware`, `scripts/generate-config-seed.sh`, `scripts/inject-firstboot-defaults.sh` | Single build entry point for OpenWrt stable `v25.12.7`; canonical config seed and first-boot defaults; `--prepare-only` validates without compiling |
 | Downstream delta | `patches/VERIFIED_COMMIT`, `patches/stable/`, `patches/common/`, `patches/README.md` | Exact stable lock, AN8855 single-UBI target delta, shared DTS and patch ownership ledger |
 | Release | `scripts/publish-release`, `.github/workflows/ci.yml` | Local immutable SemVer GitHub Release from build outputs; hosted CI runs cheap governance gates only |
-| Governance | `package.json`, `package-lock.json`, `standard-evidence.json`, `rebuild-evidence.json` | Pinned `@rill/standard@0.1.42`, 17-outcome evidence and authoritative rebuild dispositions |
+| Governance | `package.json`, `bun.lock`, `standard-evidence.json`, `rebuild-evidence.json` | Pinned `@rill/standard@0.1.42`, 17-outcome evidence and authoritative rebuild dispositions |
 | Verification | `scripts/repository-check`, `scripts/check-format`, `scripts/check-links`, `scripts/standard-evidence-check.mjs`, `scripts/standard-acceptance.mjs`, `scripts/commit-policy-check`, `scripts/pull-request-check`, `scripts/rebuild-gate.mjs` | Deterministic local gates and exact-head hosted acceptance; no parallel framework |
 | Hooks | `.githooks/commit-msg`, `commitlint.config.mjs` | Native commit-msg hook delegating to Rill Standard commitlint |
 | Documentation set | `docs/development/guide.md`, `docs/operations/home-router.md`, `docs/reference/router-state.md`, `docs/reference/delivery-metrics.md`, `scripts/README.md`, `patches/README.md` | One authoritative owner per fact; generic public guidance only |
@@ -56,7 +56,7 @@ permission and replacement blobs from native Git snapshots.
 The candidate adds the governance files required by v0.1.42 and this rebuild
 (`README.zh-CN.md`, `rebuild-evidence.json`, `scripts/rebuild-gate.mjs`,
 `scripts/rebuild-gate.test.mjs`, `docs/reference/rebuild-evidence.md`,
-`package.json`, `package-lock.json`, `commitlint.config.mjs`,
+`package.json`, `bun.lock`, `commitlint.config.mjs`,
 `standard-evidence.json`, `INDEX.md`, the Standard evidence scripts and tests).
 New paths are additions, not baseline dispositions.
 
@@ -80,9 +80,9 @@ format and link checks, and delivery metrics record explicitly.
 | `hook-safety` | Narrow deterministic commit hook; empty/comment messages rejected | Native `commit-msg` hook delegating to pinned commitlint | `.githooks/commit-msg`; commitlint hook tests | PASS |
 | `build-release-preservation` | Stable v25.12.7 build contract, AN8855 target and immutable release path preserved | `scripts/build-firmware`; `scripts/publish-release`; CI entrypoint checks | `scripts/build-firmware`; `scripts/publish-release`; `patches/stable/0001-add-an8855-target.patch`; `patches/VERIFIED_COMMIT`; delivery metrics | PASS (physical flash remains outstanding) |
 | `recovery-and-limitations` | Fallback/recovery path and limitations recorded | Annotated fallback tag at baseline; recovery command documented | `fallback/rebuild-2026-12-24`; fresh-clone resolution `d9c70f5faf5744908b80d2501abfc7133c293661`; this record | PASS |
-| `rill-standard-toolchain` | Pinned immutable Standard archive and lockfile integrity | `package.json` release URL; `package-lock.json` SRI | `package.json`; `package-lock.json`; delivery metrics | PASS |
+| `rill-standard-toolchain` | Pinned immutable Standard archive and lockfile integrity | `package.json` release URL; `bun.lock` SRI | `package.json`; `bun.lock`; delivery metrics | PASS |
 | `external-plugin-delivery` | Pinned feeds/TurboACC applied and retained by defconfig | `scripts/build-firmware`; stable `--prepare-only`; clean full build | Build manifest at `a8348eb`; delivery metrics | PASS |
-| `core-toolchain` | Canonical v0.1.42 common pins validated; applicability honest | `checkCoreToolchain` via `checkDeliveryGate`; host deviations recorded | `standard-evidence.json`; `package-lock.json`; delivery metrics | PASS with recorded host limitation |
+| `core-toolchain` | Canonical v0.1.42 common pins validated; applicability honest | `checkCoreToolchain` via `checkDeliveryGate`; host deviations recorded | `standard-evidence.json`; `bun.lock`; delivery metrics | PASS with recorded host limitation |
 | `rebuild-structure` | Whole-product baseline coverage, dispositions and legacy retirement proven | `scripts/rebuild-gate.mjs` calls `checkRebuildGate` with native Git snapshots | `rebuild-evidence.json`; candidate `2ba5c6c`; gate output covered 28 paths and retired 24 blobs; six negative tests pass | PASS |
 | `independent-review` | Non-author GitHub `APPROVED` review on the exact head SHA | `scripts/standard-acceptance.mjs` reads GitHub reviews; strict acceptance gate | PR #2 reviews API; acceptance logs | UNVERIFIED until Owner approves exact head |
 | `hosted-ci` | Required hosted jobs succeed on the exact head SHA | GitHub Actions `gates` and `commit-policy` prerequisites; `standard-acceptance.mjs` draft job | `.github/workflows/ci.yml`; exact-head run logs | UNVERIFIED in committed record; CI derives PASS on exact head |
@@ -120,15 +120,14 @@ publish path is separate from Rill PR acceptance.
   configured baseline and committed candidate `2ba5c6c`; `checkRebuildGate`
   validated all 28 baseline paths and retired 24 legacy blobs. The six
   positive/negative rebuild-gate tests passed.
-- Hosted verification: the `Commit policy` job runs `npm run test:standard`,
-  `node scripts/rebuild-gate.mjs` and the draft Standard gate on the exact
+- Hosted verification: the `Commit policy` job runs `bun run test:standard`, `bun run scripts/rebuild-gate.mjs` and the draft Standard gate on the exact
   pull-request head.
 - Core-toolchain limitation: the host installs Bun 1.5.0 and Python 3.15.3 but
   has `just` 1.40.0, `semgrep` 1.189.0 and lacks several optional/profile
   tools (`oxfmt`, `shellcheck`, `actionlint`, `lefthook`, `gitleaks`,
   `rumdl`, `typos`). The evidence declares the canonical v0.1.42 common pins
   and no extra language profile; native execution is claimed only for the
-  checks that actually run in this repository (Node/npm, Python, shell, Git,
+  checks that actually run in this repository (Bun, Python, shell, Git,
   GitHub Actions). This deviation is recorded, not hidden.
 - Physical flash and recovery acceptance of the built firmware remains
   outstanding and is never implied by a green gate or GitHub Release.

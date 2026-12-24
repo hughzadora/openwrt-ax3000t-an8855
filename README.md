@@ -50,7 +50,9 @@ hardware variant, not a fork of OpenWrt. The repository control branch is
 downstream until upstream provides an equivalent target.
 
 The image includes LuCI, Tailscale and its community LuCI app, TurboACC, ttyd,
-UPnP, and the MaoFan theme/dashboard. Wi-Fi radios start disabled. OpenClash is
+UPnP, and the MaoFan theme/dashboard. Both Wi-Fi radios are enabled on first
+boot. Set a strong root password and configure WPA2/WPA3 encryption immediately
+before connecting clients; do not use an open wireless network. OpenClash is
 built as a separate APK so the initramfs remains within the bootloader limit.
 After first boot, LuCI reports OpenWrt `25.12.7`, not `SNAPSHOT`. Package
 selection is owned by [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh);
@@ -66,6 +68,8 @@ private Homelab repository, not here.
 - Have at least 8 GB RAM and 80 GB free disk space; 16 GB RAM and 150 GB free
   disk space are more comfortable for a full build.
 - Use a normal, non-root account with `sudo` for package installation.
+- Use Bun 1.5.0 for repository governance commands (`bun install --frozen-lockfile`);
+  firmware compilation itself uses the OpenWrt build toolchain.
 - Keep a stable network connection. Preparation fetches OpenWrt feeds and
   pinned third-party sources; a full build downloads and compiles much more.
 - If downloads need a proxy, configure it in the current shell, for example
@@ -176,9 +180,13 @@ ubus call system board
 cat /proc/mtd
 ```
 
-Compare the board identity and partition names with the documented AN8855 target.
-If they do not clearly identify the expected device and layout, stop. Make a
-recoverable configuration backup and record the image filename and SHA-256.
+For this project, the board response must identify `xiaomi,mi-router-ax3000t-an8855`.
+In `/proc/mtd`, the system partition must be named `ubi` and have size `07000000`
+hexadecimal (112 MiB). The project DTS places it at offset `00600000` hexadecimal;
+`/proc/mtd` does not report offsets, so that part cannot be checked with this
+command. A stock dual-partition device typically reports separate `ubi` and
+`ubi_kernel` partitions. If the board name or partition names/sizes differ or
+are missing, stop: this is not a confirmed match for the project image.
 Follow the initramfs transition instructions validated for the device and current
 firmware. Do not copy a generic forced `mtd` command from an unrelated AX3000T
 guide. Once the router is running the confirmed AN8855 single-UBI initramfs, use
@@ -191,12 +199,13 @@ Do not cross-flash directly between the stock dual-partition target and this
 single-UBI target.
 
 On first boot, connect over trusted wired LAN. The default LAN address is
-`192.168.31.1`; Wi-Fi radios are disabled. Set a strong root password, configure
-Wi-Fi encryption and credentials, and only then enable Wi-Fi. Keep ttyd and
-UPnP on a trusted LAN; do not expose either service to WAN or an open wireless
-network. OpenClash is optional and installed separately from its APK. After any
-recovery or upgrade, confirm LAN access, WAN/link status, board identity and
-firmware version; reboot once to verify system and configuration persistence.
+`192.168.31.1`; both Wi-Fi radios are enabled on first boot. Set a strong root
+password and configure Wi-Fi encryption and credentials before connecting any
+wireless clients. Keep ttyd and UPnP on the trusted LAN; do not expose them to WAN
+or an open wireless network. OpenClash is optional and installed separately from
+its APK. After any recovery or upgrade, confirm LAN access, WAN/link status, board
+identity and firmware version; reboot once to verify system and configuration
+persistence.
 
 ## Troubleshooting
 
@@ -270,6 +279,10 @@ published, not that a router passed physical acceptance.
 ## Limitations
 
 - Only the OpenWrt stable `v25.12.7` channel is supported.
+- Wi-Fi radios are enabled by default at first boot. Secure the network before
+  connecting wireless clients; the default does not set private credentials.
+- The pinned TurboACC setup script clones its payload repository's default branch;
+  that nested payload is not fully pinned by this build contract.
 - The pinned TurboACC setup script clones its payload repository's default branch;
   that nested payload is not fully pinned by this build contract.
 - Repository gates and `--prepare-only` do not prove a full firmware build or
@@ -297,7 +310,7 @@ See [INDEX.md](INDEX.md) for the full path ownership map.
 Install repository governance tools and run the native validation gate:
 
 ```sh
-npm ci
+bun install --frozen-lockfile
 ./scripts/repository-check
 ```
 

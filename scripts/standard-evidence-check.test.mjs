@@ -104,7 +104,7 @@ test("acceptance runs from trusted review files without any token", () => {
     writeFileSync(path, JSON.stringify(value));
     return path;
   };
-  const run = (pull, reviews, prereqs = [{ name: "gates", conclusion: "SUCCESS" }, { name: "commit-policy", conclusion: "SUCCESS" }], stage = "draft") => spawnSync("node", ["scripts/standard-acceptance.mjs", write("evidence.json", report()), "owner/repo", "7", head, stage], {
+  const run = (pull, reviews, prereqs = [{ name: "gates", conclusion: "SUCCESS" }, { name: "commit-policy", conclusion: "SUCCESS" }], stage = "draft") => spawnSync("bun", ["scripts/standard-acceptance.mjs", write("evidence.json", report()), "owner/repo", "7", head, stage], {
     encoding: "utf8",
     env: {
       PATH: process.env.PATH,
@@ -135,7 +135,7 @@ test("Rill commitlint rejects ignored-message bypasses and accepts valid message
   const messageFile = join(directory, "message.txt");
   const run = (message) => {
     writeFileSync(messageFile, message);
-    return spawnSync("./node_modules/.bin/commitlint", ["--strict", "--config", "commitlint.config.mjs", "--edit", messageFile], { encoding: "utf8" });
+    return spawnSync("bunx", ["--no-install", "commitlint", "--strict", "--config", "commitlint.config.mjs", "--edit", messageFile], { encoding: "utf8" });
   };
   const runHook = (message) => {
     writeFileSync(messageFile, message);

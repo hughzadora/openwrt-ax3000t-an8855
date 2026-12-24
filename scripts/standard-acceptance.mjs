@@ -1,3 +1,4 @@
+#!/usr/bin/env bun
 import { readFile } from "node:fs/promises";
 import { checkDeliveryGate } from "@rill/standard";
 import { assertCompleteOutcomes, hasExactHeadReviewRecord, requiredOutcomes } from "./standard-evidence.mjs";
@@ -8,8 +9,8 @@ const pullJson = process.env.PULL_JSON;
 const reviewsJson = process.env.REVIEWS_JSON;
 const fromFiles = Boolean(pullJson && reviewsJson);
 if (!file || !repository || !/^\d+$/.test(pullNumber ?? "") || !/^[0-9a-f]{40}$/i.test(headSha ?? "") || !["draft", "acceptance"].includes(stage) || (!token && !fromFiles)) {
-  console.error("Usage: PULL_JSON=... REVIEWS_JSON=... node scripts/standard-acceptance.mjs EVIDENCE.json OWNER/REPO PR_NUMBER HEAD_SHA [draft|acceptance]");
-  console.error("       GITHUB_TOKEN=... node scripts/standard-acceptance.mjs EVIDENCE.json OWNER/REPO PR_NUMBER HEAD_SHA [draft|acceptance]");
+  console.error("Usage: PULL_JSON=... REVIEWS_JSON=... bun run scripts/standard-acceptance.mjs EVIDENCE.json OWNER/REPO PR_NUMBER HEAD_SHA [draft|acceptance]");
+  console.error("       GITHUB_TOKEN=... bun run scripts/standard-acceptance.mjs EVIDENCE.json OWNER/REPO PR_NUMBER HEAD_SHA [draft|acceptance]");
   process.exit(2);
 }
 

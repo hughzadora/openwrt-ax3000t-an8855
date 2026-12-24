@@ -35,11 +35,11 @@ The pinned Rill Standard package and its consumer-native enforcement are recorde
 Install the pinned repository governance tools, then run the repository-native validation:
 
 ```sh
-npm ci
+bun install --frozen-lockfile
 ./scripts/repository-check
 ```
 
-`npm ci` installs `@rill/standard@0.1.42` and the commitlint CLI from the checked-in lockfile; firmware builds do not use Node dependencies.
+`bun install --frozen-lockfile` installs dependencies from the checked-in `bun.lock` with Bun 1.5.0; firmware builds use no JavaScript dependencies.
 
 It covers required files, shell syntax, SHA-pinned external Actions, tracked
 build output, formatting (`scripts/check-format`) and relative Markdown links
@@ -51,10 +51,10 @@ For rebuild changes, run the rebuild structure gate against a committed candidat
 (the gate compares Git trees, not uncommitted working files):
 
 ```sh
-node scripts/rebuild-gate.mjs
+bun run scripts/rebuild-gate.mjs
 ```
 
-Run the standard evidence tests with `npm run test:standard`; then run
+Run the standard evidence tests with `bun run test:standard`; then run
 `./scripts/repository-check` and the appropriate draft/acceptance evidence gate.
 
 For build-affecting changes, also prove the stable preparation path:

@@ -11,4 +11,4 @@ if [ ! -s "$1" ] || [ -z "$(sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' "$1")" ];
   printf 'FAIL: empty or comment-only commit message is not allowed\n' >&2
   exit 1
 fi
-exec "$ROOT/node_modules/.bin/commitlint" --strict --config "$ROOT/commitlint.config.mjs" --edit "$1"
+exec bunx --no-install commitlint --strict --config "$ROOT/commitlint.config.mjs" --edit "$1"
