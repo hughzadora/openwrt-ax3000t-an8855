@@ -47,6 +47,16 @@ build output, formatting (`scripts/check-format`) and relative Markdown links
 `Why:` and `How:` sections; enable the native hook with
 `git config core.hooksPath .githooks`, and CI enforces the same policy.
 
+For rebuild changes, run the rebuild structure gate against a committed candidate
+(the gate compares Git trees, not uncommitted working files):
+
+```sh
+node scripts/rebuild-gate.mjs
+```
+
+Run the standard evidence tests with `npm run test:standard`; then run
+`./scripts/repository-check` and the appropriate draft/acceptance evidence gate.
+
 For build-affecting changes, also prove the stable preparation path:
 
 ```sh

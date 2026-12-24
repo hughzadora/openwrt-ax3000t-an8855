@@ -2,7 +2,7 @@
   "name": "openwrt-ax3000t-an8855-governance",
   "private": true,
   "scripts": {
-    "test:standard": "node --test scripts/standard-evidence-check.test.mjs"
+    "test:standard": "node --test scripts/*.test.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

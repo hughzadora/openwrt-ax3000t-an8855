@@ -65,6 +65,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm run test:standard
+          node scripts/rebuild-gate.mjs
           ./scripts/standard-evidence-check.mjs standard-evidence.json draft
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git fetch --no-tags origin "$BASE_REF"

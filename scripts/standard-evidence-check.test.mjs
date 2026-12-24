@@ -36,6 +36,13 @@ test("draft allows only the two external UNVERIFIED outcomes", () => {
   assert.deepEqual(checkDeliveryGate(input, requiredOutcomes, "draft").pending.sort(), ["independent-review", "hosted-ci"].sort());
 });
 
+test("draft rejects unverified local outcomes including rebuild structure", () => {
+  for (const key of ["rebuild-structure", "core-toolchain", "build-release-preservation"]) {
+    const input = report({ [key]: outcome("UNVERIFIED") });
+    assert.throws(() => checkDeliveryGate(input, requiredOutcomes, "draft"), /Unverified or blocked/);
+  }
+});
+
 test("acceptance rejects unresolved review and hosted CI", () => {
   const input = report();
   assert.throws(() => checkDeliveryGate(input, requiredOutcomes, "acceptance"));

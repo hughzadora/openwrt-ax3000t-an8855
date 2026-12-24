@@ -8,12 +8,14 @@ The product entry point is [README.md](README.md); the documentation portal is
 
 | Path | Responsibility | When to use |
 | --- | --- | --- |
-| [README.md](README.md) | Product overview, compatibility warning, installation, flashing, configuration contract, commands | Evaluate, install, flash or operate the firmware |
+| [README.md](README.md) | Authoritative product overview, compatibility warning, installation, flashing, configuration contract, commands | Evaluate, install, flash or operate the firmware |
+| [README.zh-CN.md](README.zh-CN.md) | Simplified Chinese mirror of the authoritative README | Read the product overview in Chinese |
 | [docs/README.md](docs/README.md) | Documentation portal; authoritative owners, language contract, presentation contract | Find the owning document or check navigation rules |
 | [docs/development/guide.md](docs/development/guide.md) | Build environment, stable build contract, kernel modules, troubleshooting, contribution workflow | Build, customize or debug the firmware |
 | [docs/operations/home-router.md](docs/operations/home-router.md) | Generic PPPoE, modem access, Tailscale subnet routing, Wi-Fi and firewall patterns | Plan generic router configuration (no private state) |
 | [docs/reference/router-state.md](docs/reference/router-state.md) | Hardware facts, single-UBI layout, upgrade and recovery principles | Verify board/layout compatibility or recovery rules |
-| [docs/reference/delivery-metrics.md](docs/reference/delivery-metrics.md) | Delivery metrics and Engineering Standard evidence matrix | Inspect delivery process health and outcome evidence |
+| [docs/reference/delivery-metrics.md](docs/reference/delivery-metrics.md) | Delivery metrics, release evidence and Engineering Standard outcome matrix | Inspect delivery process health and outcome evidence |
+| [docs/reference/rebuild-evidence.md](docs/reference/rebuild-evidence.md) | Whole-product rebuild structural map, baseline dispositions, rebuild matrix and fallback recovery | Inspect or reproduce the v0.1.42 rebuild gate |
 
 ## Build inputs and configuration authorities
 
@@ -39,12 +41,15 @@ The product entry point is [README.md](README.md); the documentation portal is
 
 | Path | Responsibility | When to use |
 | --- | --- | --- |
-| [scripts/repository-check](scripts/repository-check) | Combined local gate: required files, shell/Python syntax, executable bits, SHA-pinned Actions, format, links | Validate any change before commit |
+| [scripts/repository-check](scripts/repository-check) | Combined local gate: required files, shell/JavaScript/Python syntax, JSON parsing, executable bits, SHA-pinned Actions, format, links | Validate any change before commit |
 | [scripts/check-format](scripts/check-format) | Python 3.8+ tracked text formatting check | Diagnose formatting failures |
 | [scripts/check-links](scripts/check-links) | Python 3.8+ relative Markdown link/anchor check | Diagnose link failures |
 | [commitlint.config.mjs](commitlint.config.mjs) | Directly imports `commitlintConfig` from the pinned Rill Standard package | Inspect the distributed commit policy |
-| [package.json](package.json) and [package-lock.json](package-lock.json) | Pin `@rill/standard@0.1.40` release archive, integrity and commitlint CLI dependencies | Reproduce repository governance tools |
-| [standard-evidence.json](standard-evidence.json) | Complete Standard outcome map, implementation and evidence | Inspect current gate status |
+| [package.json](package.json) and [package-lock.json](package-lock.json) | Pin `@rill/standard@0.1.42` release archive, integrity and commitlint CLI dependencies | Reproduce repository governance tools |
+| [standard-evidence.json](standard-evidence.json) | Complete 17-outcome Standard map, implementation and evidence | Inspect current gate status |
+| [rebuild-evidence.json](rebuild-evidence.json) | Authoritative whole-product baseline dispositions for the v0.1.42 rebuild gate | Change approved rebuild scope or retention |
+| [scripts/rebuild-gate.mjs](scripts/rebuild-gate.mjs) | Generates native Git baseline/candidate snapshots and calls `checkRebuildGate` | Verify rebuild structure on the exact candidate |
+| [scripts/rebuild-gate.test.mjs](scripts/rebuild-gate.test.mjs) | Positive and negative rebuild gate tests | Prove the structural gate detects broken inventories |
 | [scripts/standard-evidence-check.mjs](scripts/standard-evidence-check.mjs) | Calls Standard `checkDeliveryGate` for draft or acceptance | Validate delivery evidence |
 | [scripts/standard-acceptance.mjs](scripts/standard-acceptance.mjs) | Reads current PR head and exact-head GitHub approval before strict acceptance | Diagnose PR acceptance status |
 | [scripts/commit-policy-check](scripts/commit-policy-check) | Runs the same Standard-backed commit policy on a revision range | Validate PR/push commit ranges |

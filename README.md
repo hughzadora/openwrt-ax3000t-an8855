@@ -8,12 +8,14 @@ published as a separate `.apk` package to stay within the 26 MiB initramfs FIT
 limit.
 
 [License](#license) · [Documentation portal](docs/README.md) ·
-[Repository index](INDEX.md) · [Development guide](docs/development/guide.md)
+[Repository index](INDEX.md) · [Development guide](docs/development/guide.md) ·
+[简体中文](README.zh-CN.md)
 
 ## Table of Contents
 
 - [Compatibility warning](#compatibility-warning)
 - [About](#about)
+- [Capabilities](#capabilities)
 - [Acknowledgements](#acknowledgements)
 - [Requirements](#requirements)
 - [Install and first build](#install-and-first-build)
@@ -46,7 +48,7 @@ support is kept as a local delta (see [patches/README.md](patches/README.md)).
 Real household/office network topology and live router state belong in the
 private Homelab repository, not here.
 
-## Acknowledgements
+## Capabilities
 
 One repository control branch (`main`) selects one upstream source channel:
 OpenWrt stable release `v25.12.7`, pinned to the peeled commit in
@@ -183,6 +185,7 @@ and recovery path before using it.
 | Task | Command |
 | --- | --- |
 | Validate repository | `./scripts/repository-check` |
+| Validate committed rebuild structure | `node scripts/rebuild-gate.mjs` |
 | Check formatting and links | `./scripts/check-format && ./scripts/check-links` |
 | Enable the native commit hook | `git config core.hooksPath .githooks` |
 | Validate stable contract (no compile) | `./scripts/build-firmware --channel stable --prepare-only` |
@@ -224,6 +227,8 @@ responsibilities and verification/release entry points.
 ```text
 INDEX.md                         Repository index (path ownership map)
 README.md                        Product entry point
+README.zh-CN.md                  Simplified Chinese README mirror
+rebuild-evidence.json            Whole-product baseline dispositions
 docs/                            Authoritative development/operations/reference docs
 docs/README.md                   Documentation portal and presentation contract
 patches/                         Stable AN8855 delta + ownership ledger
@@ -234,6 +239,8 @@ scripts/inject-firstboot-defaults.sh  Authoritative first-boot UCI defaults
 scripts/check-format             Tracked text formatting check
 scripts/check-links              Relative Markdown link/anchor check
 scripts/repository-check         Combined project-native gate
+scripts/rebuild-gate.mjs         Whole-product rebuild structure gate
+docs/reference/rebuild-evidence.md  Rebuild evidence and recovery record
 .github/workflows/               Cheap hosted gates and PR contract
 .githooks/commit-msg             Native Git commit-msg hook
 build/                           Ignored upstream source/build/output trees

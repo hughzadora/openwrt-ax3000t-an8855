@@ -13,6 +13,7 @@ export const requiredOutcomes = [
   "rill-standard-toolchain",
   "external-plugin-delivery",
   "core-toolchain",
+  "rebuild-structure",
   "independent-review",
   "hosted-ci"
 ];

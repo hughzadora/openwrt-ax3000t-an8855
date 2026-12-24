@@ -1,0 +1,195 @@
+{
+  "baseline": "d9c70f5faf5744908b80d2501abfc7133c293661",
+  "scope": {
+    "kind": "whole-product"
+  },
+  "permittedRetentions": [
+    ".gitattributes",
+    ".github/workflows/pull-request.yml",
+    "patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts",
+    "scripts/check-image-size.sh"
+  ],
+  "artifacts": {
+    ".gitattributes": {
+      "action": "retain",
+      "rationale": "Shared LF normalization policy; unchanged and still authoritative."
+    },
+    ".githooks/commit-msg": {
+      "action": "replace",
+      "rationale": "Retained path now delegates directly to the pinned Rill Standard commitlint configuration and rejects empty messages.",
+      "targets": [
+        ".githooks/commit-msg"
+      ]
+    },
+    ".github/workflows/ci.yml": {
+      "action": "replace",
+      "rationale": "Hosted gates now evaluate exact-head Rill evidence, commit policy and rebuild structure.",
+      "targets": [
+        ".github/workflows/ci.yml"
+      ]
+    },
+    ".github/workflows/pull-request.yml": {
+      "action": "retain",
+      "rationale": "Hosted PR body contract and project validation remain authoritative and unchanged."
+    },
+    ".gitignore": {
+      "action": "replace",
+      "rationale": "Ignores governance dependencies and generated build state under the rebuilt workflow.",
+      "targets": [
+        ".gitignore"
+      ]
+    },
+    "AGENTS.md": {
+      "action": "replace",
+      "rationale": "Agent instructions now point at the v0.1.42 Standard, rebuild gate and stable build contract.",
+      "targets": [
+        "AGENTS.md"
+      ]
+    },
+    "README.md": {
+      "action": "replace",
+      "rationale": "Product entry point rewritten for stable v25.12.7, SemVer releases, Rill Standard navigation and the Chinese mirror.",
+      "targets": [
+        "README.md"
+      ]
+    },
+    "docs/README.md": {
+      "action": "replace",
+      "rationale": "Documentation portal owns the updated authoritative roster, language mirrors and presentation contract.",
+      "targets": [
+        "docs/README.md"
+      ]
+    },
+    "docs/development/guide.md": {
+      "action": "replace",
+      "rationale": "Development guide documents the stable channel, governance gates and rebuild verification.",
+      "targets": [
+        "docs/development/guide.md"
+      ]
+    },
+    "docs/operations/home-router.md": {
+      "action": "replace",
+      "rationale": "Generic router operations guidance synchronized with the stable build boundaries.",
+      "targets": [
+        "docs/operations/home-router.md"
+      ]
+    },
+    "docs/reference/delivery-metrics.md": {
+      "action": "replace",
+      "rationale": "Delivery record rewritten with the current evidence, release provenance and limitations.",
+      "targets": [
+        "docs/reference/delivery-metrics.md"
+      ]
+    },
+    "docs/reference/router-state.md": {
+      "action": "replace",
+      "rationale": "Hardware/recovery reference synchronized with the single-UBI stable target.",
+      "targets": [
+        "docs/reference/router-state.md"
+      ]
+    },
+    "patches/README.md": {
+      "action": "replace",
+      "rationale": "Patch ledger now documents the stable delta and removal condition.",
+      "targets": [
+        "patches/README.md"
+      ]
+    },
+    "patches/VERIFIED_COMMIT": {
+      "action": "replace",
+      "rationale": "Static lock advances to the peeled OpenWrt stable v25.12.7 commit.",
+      "targets": [
+        "patches/VERIFIED_COMMIT"
+      ]
+    },
+    "patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts": {
+      "action": "retain",
+      "rationale": "Shared single-UBI device tree is the authoritative hardware input and remains unchanged."
+    },
+    "patches/main/0001-add-an8855-target.patch": {
+      "action": "replace",
+      "rationale": "Mainline snapshot delta retired and replaced by the stable v25.12.7 target delta.",
+      "targets": [
+        "patches/stable/0001-add-an8855-target.patch"
+      ]
+    },
+    "scripts/README.md": {
+      "action": "replace",
+      "rationale": "Script orientation updated for SemVer publishing, rebuild gate and Standard evidence adapters.",
+      "targets": [
+        "scripts/README.md"
+      ]
+    },
+    "scripts/build-firmware": {
+      "action": "replace",
+      "rationale": "Build entrypoint targets the stable release channel, pinned feeds and TurboACC kernel fix.",
+      "targets": [
+        "scripts/build-firmware"
+      ]
+    },
+    "scripts/check-format": {
+      "action": "replace",
+      "rationale": "Format check updated for tracked governance and documentation files.",
+      "targets": [
+        "scripts/check-format"
+      ]
+    },
+    "scripts/check-image-size.sh": {
+      "action": "retain",
+      "rationale": "26 MiB initramfs FIT gate remains authoritative and unchanged."
+    },
+    "scripts/check-links": {
+      "action": "replace",
+      "rationale": "Relative link check updated for the documentation portal and mirrors.",
+      "targets": [
+        "scripts/check-links"
+      ]
+    },
+    "scripts/commit-msg-check": {
+      "action": "remove",
+      "rationale": "Unused duplicate commit policy; the native hook and CI delegate directly to Rill Standard commitlint."
+    },
+    "scripts/commit-policy-check": {
+      "action": "replace",
+      "rationale": "Range commit policy now runs the pinned Rill Standard commitlint configuration.",
+      "targets": [
+        "scripts/commit-policy-check"
+      ]
+    },
+    "scripts/generate-config-seed.sh": {
+      "action": "replace",
+      "rationale": "Authoritative config seed rewritten for stable v25.12.7 packages and APK mirror.",
+      "targets": [
+        "scripts/generate-config-seed.sh"
+      ]
+    },
+    "scripts/inject-firstboot-defaults.sh": {
+      "action": "replace",
+      "rationale": "First-boot defaults rewritten for LAN-only terminal/UPnP, MaoFan and disabled Wi-Fi.",
+      "targets": [
+        "scripts/inject-firstboot-defaults.sh"
+      ]
+    },
+    "scripts/publish-release": {
+      "action": "replace",
+      "rationale": "Release publisher rewritten for immutable SemVer Releases and staging confinement.",
+      "targets": [
+        "scripts/publish-release"
+      ]
+    },
+    "scripts/pull-request-check": {
+      "action": "replace",
+      "rationale": "PR body contract simplified to Summary and Validation without a mandatory Issue link.",
+      "targets": [
+        "scripts/pull-request-check"
+      ]
+    },
+    "scripts/repository-check": {
+      "action": "replace",
+      "rationale": "Combined local gate rewritten for required files, pinned Actions, format and links.",
+      "targets": [
+        "scripts/repository-check"
+      ]
+    }
+  }
+}

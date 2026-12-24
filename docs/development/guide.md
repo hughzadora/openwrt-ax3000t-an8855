@@ -260,9 +260,11 @@ Release history lives in tags and GitHub Releases, not in a changelog file.
 ./scripts/check-format
 ./scripts/check-links
 
-# Rill Standard evidence and commit policy
+# Rill Standard evidence, rebuild structure and commit policy
 npm ci
 npm run test:standard
+# Run after the candidate changes are committed; this compares Git trees.
+node scripts/rebuild-gate.mjs
 ./scripts/standard-evidence-check.mjs standard-evidence.json draft
 ./scripts/commit-policy-check main..HEAD
 
@@ -277,6 +279,8 @@ node --check commitlint.config.mjs
 node --check scripts/standard-evidence-check.mjs
 node --check scripts/standard-acceptance.mjs
 node --check scripts/standard-evidence.mjs
+node --check scripts/rebuild-gate.mjs
+node --check scripts/rebuild-gate.test.mjs
 
 # Stable contract without compiling
 ./scripts/build-firmware --channel stable --prepare-only
