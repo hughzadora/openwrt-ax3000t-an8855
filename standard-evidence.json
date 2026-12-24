@@ -1,5 +1,5 @@
 {
-  "candidate": "working-tree",
+  "candidate": "1d6be50eb48111c184531f8e043f0a9d1c498f13",
   "contract": {
     "commitPolicy": {
       "style": "conventional-commits",
@@ -47,9 +47,9 @@
       "reworkCount": 3,
       "qualityChecks": {
         "required": 17,
-        "passed": 15,
+        "passed": 16,
         "failed": 0,
-        "skipped": 2
+        "skipped": 1
       },
       "acceptedFeatures": 15,
       "maintenanceBurden": "medium"
@@ -171,7 +171,7 @@
     "build-release-preservation": {
       "status": "PASS",
       "implementation": "OpenWrt stable v25.12.7 build and SemVer immutable release contracts with AN8855 single-UBI support and an open first-boot setup AP",
-      "verification": "Clean-tree stable build completed at repo a8348eb: kernel, images, OpenClash APK, manifest and checksums written; initramfs passes the 26 MiB gate; publish-release SemVer contract validated. Physical flash acceptance remains outstanding",
+      "verification": "Clean-tree stable build completed at repo 1d6be50: factory UBI, sysupgrade, OpenClash APK, manifest and checksums written; initramfs FIT is 22625008 bytes, within the 26 MiB gate; all three SHA-256 entries verify. Physical flash acceptance remains outstanding",
       "evidence": [
         "scripts/build-firmware",
         "scripts/publish-release",
@@ -223,7 +223,7 @@
     "rebuild-structure": {
       "status": "PASS",
       "implementation": "Whole-product native Git baseline and candidate snapshots validated by checkRebuildGate",
-      "verification": "Committed candidate 2ba5c6c passed the structural gate for all 28 baseline paths and retired 24 legacy blobs; all six negative cases passed",
+      "verification": "Committed candidate 1d6be50 passed the structural gate for all 28 baseline paths and retired 24 legacy blobs; all six negative cases passed",
       "evidence": [
         "rebuild-evidence.json",
         "scripts/rebuild-gate.mjs",
@@ -235,16 +235,16 @@
     "independent-review": {
       "status": "UNVERIFIED",
       "implementation": "GitHub approval from a reviewer other than the PR author, bound to the exact candidate SHA",
-      "verification": "Awaiting a real exact-head GitHub approval",
+      "verification": "PR #6 was merged by the repository owner without any GitHub review record: reviews API returned none and reviewDecision is empty. No exact-head non-author approval exists",
       "evidence": [
         "scripts/standard-acceptance.mjs",
         "docs/reference/delivery-metrics.md"
       ]
     },
     "hosted-ci": {
-      "status": "UNVERIFIED",
+      "status": "PASS",
       "implementation": "GitHub Actions validates the exact pushed PR head and derives hosted-ci from real prerequisite job conclusions",
-      "verification": "Awaiting hosted run for final PR head",
+      "verification": "PR #6 head 1d6be50: Commit policy, Project validation, Pull Request contract, Repository gates, Rill Standard acceptance and Semgrep all passed",
       "evidence": [
         ".github/workflows/ci.yml",
         "docs/reference/rebuild-evidence.md"
