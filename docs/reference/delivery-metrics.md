@@ -2,7 +2,7 @@
 
 This record covers the v0.1.42 whole-product rebuild candidate. The consumer
 pins the immutable `@rill/standard@0.1.42` GitHub Release archive in
-`package-lock.json` with npm integrity
+`bun.lock` with Bun package integrity
 `sha512-miWPAX3/V8c7jYGRjHsWJs2osnaJ/1xwpsyu+4hvl+iwy14K7d2KG2M+0S5c7BLfrzqa4kLW72+4zKJHBR/UhA==`;
 the verified archive SHA-256 is
 `50d7761db1cc243f2a4d9f8341fdf437a4d1c4b9e286b7088ff4e970caa7a790`.
@@ -12,12 +12,12 @@ the verified archive SHA-256 is
 | Metric | Value |
 | --- | --- |
 | Elapsed time | Not measured |
-| Accepted features | Stable OpenWrt v25.12.7 build contract and AN8855 single-UBI patch; pinned feeds and TurboACC setup; OpenClash APK build; TurboACC, MaoFan, Tailscale, ttyd and UPnP defaults; upstream acknowledgements; Rill Standard v0.1.42 pin; commitlint integration; draft/acceptance evidence gates; SemVer release contract; Chinese README mirror; rebuild evidence gate implementation |
+| Accepted features | Stable OpenWrt v25.12.7 build contract and AN8855 single-UBI patch; pinned feeds and TurboACC setup; OpenClash APK build; TurboACC, MaoFan, Tailscale, ttyd and UPnP defaults; upstream acknowledgements; Pinned Rill Standard v0.1.42 archive with Bun lockfile; commitlint integration; draft/acceptance evidence gates; SemVer release contract; Chinese README mirror; rebuild evidence gate implementation |
 | Retries | 1 changed-hypothesis repair; no repeated same-cause repair attempts |
 | Rework | 3 candidate refinements after review and Owner corrections |
 | Owner interventions | 5 direct instructions/corrections, including stable channel, requested packages, Rill v0.1.42 rebuild, SemVer v0.1.0 release and Chinese README |
 | Required outcomes | 17 Standard outcomes: 15 PASS and 2 external outcomes UNVERIFIED for strict acceptance; no failures recorded |
-| Maintenance burden | Medium: one pinned Node governance dependency set, Standard evidence adapters and tests; firmware build dependencies remain separate |
+| Maintenance burden | Medium: one pinned Bun governance dependency set, Standard evidence adapters and tests; firmware build dependencies remain separate |
 
 The candidate passed local repository/rebuild gates and hosted CI, and PR #2
 was merged. Release `v0.1.0` was published and its downloaded assets were
@@ -53,7 +53,7 @@ structural map and recovery evidence.
 | Hook safety | Native commit hook delegates to commitlint | `.githooks/commit-msg`; `commitlint.config.mjs` | PASS |
 | Build/release behavior | Stable v25.12.7 build and SemVer immutable release entrypoints | Release `v0.1.0` targets `a8348ebbf33eebde03fc08bba4d20356840be4f6`; downloaded assets pass SHA-256 verification | PASS |
 | Recovery and limitations | Annotated fallback tag on replaced baseline and documented recovery command | `fallback/rebuild-2026-12-24`; fresh-clone resolution to `d9c70f5faf5744908b80d2501abfc7133c293661` | PASS |
-| Rill Standard toolchain | Immutable v0.1.42 archive, npm SRI and verified SHA-256 | `package.json`; `package-lock.json`; this file | PASS |
+| Rill Standard toolchain | Immutable v0.1.42 archive integrity in `bun.lock`; installed with pinned Bun | `package.json`; `bun.lock`; this file | PASS |
 | External plugin delivery | Pinned OpenWrt feeds and TurboACC setup in stable preparation | Stable prepare-only result and build manifest | PASS |
 | Core toolchain | Canonical v0.1.42 pins recorded; host deviations stated without claiming installation | `standard-evidence.json`; host inventory and this file | PASS |
 | Rebuild structure | Whole-product baseline/candidate tree gate and failure tests | Candidate `2ba5c6c`; 28 baseline paths covered; 24 legacy blobs retired; six tests passed | PASS |
@@ -74,8 +74,7 @@ structural map and recovery evidence.
 - The preserved `main` baseline includes an older commit whose body violates
   the imported Standard's 100-character body-line rule. The PR job validates
   commits introduced by the task branch; baseline history remains unchanged.
-- `@rill/standard` is a repository-governance dependency. OpenWrt firmware
-  compilation does not use Node or npm.
+- `@rill/standard` is a repository-governance dependency. OpenWrt firmware compilation does not use Bun or Node.js governance dependencies.
 - Stable preparation emitted unrelated missing/recursive dependency warnings
   while indexing the broad small-package feed; requested selections and
   `make defconfig` passed. The pinned TurboACC setup script clones its default

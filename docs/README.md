@@ -43,7 +43,7 @@ runnable commands. Owner-facing communication may use Simplified Chinese.
 - Formatting check: `./scripts/check-format`
 - Link check: `./scripts/check-links`
 - Combined local gate: `./scripts/repository-check`
-- Rebuild structure check: `node scripts/rebuild-gate.mjs`
+- Rebuild structure check: `bun run scripts/rebuild-gate.mjs`
 - PR body contract: `./scripts/pull-request-check` (`## Summary` and
   `## Validation`; no mandatory Issue reference)
 - Commit policy: Conventional Commits with non-empty `Why:` and `How:` body

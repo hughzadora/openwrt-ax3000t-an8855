@@ -165,7 +165,7 @@
     },
     "scripts/inject-firstboot-defaults.sh": {
       "action": "replace",
-      "rationale": "First-boot defaults rewritten for LAN-only terminal/UPnP, MaoFan and disabled Wi-Fi.",
+      "rationale": "First-boot defaults set LAN, enabled Wi-Fi radios, MaoFan and LAN-only terminal/UPnP.",
       "targets": [
         "scripts/inject-firstboot-defaults.sh"
       ]

@@ -49,7 +49,8 @@ factory UBI 容器。
 之前，AN8855 目标补丁和 DTS 由本仓库维护。
 
 固件包含 LuCI、Tailscale 及其社区 LuCI 应用、TurboACC、ttyd、UPnP 和 MaoFan
-主题/仪表盘。首次启动时 Wi-Fi 射频保持禁用。OpenClash 单独编译成 APK，以便
+主题/仪表盘。首次启动后会广播开放的 `OpenWrt` 配置 Wi-Fi，供你在有线刷机后连接
+并进入 LuCI 继续配置。请立即设置 root 密码和 WPA2/WPA3 Wi-Fi 密码。OpenClash 单独编译成 APK，以便
 initramfs 控制在 U-Boot 加载限制内。首次启动后，LuCI 显示 OpenWrt `25.12.7`，
 而不是 `SNAPSHOT`。软件包选择由
 [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) 负责；首次启动
@@ -63,6 +64,8 @@ initramfs 控制在 U-Boot 加载限制内。首次启动后，LuCI 显示 OpenW
 - 至少需要 8 GB 内存和 80 GB 可用磁盘；完整构建建议 16 GB 内存和 150 GB 可用
   空间。
 - 使用普通非 root 账户，通过 `sudo` 安装系统软件包。
+- 仓库治理命令使用 Bun 1.5.0（`bun install --frozen-lockfile`）；固件编译本身使用
+  OpenWrt 构建工具链。
 - 保持网络连接。准备阶段要获取 OpenWrt feeds 和固定版本的第三方源码；完整
   构建还会下载并编译更多组件。
 - 如需代理，可在当前 shell 设置，例如
@@ -160,20 +163,25 @@ ubus call system board
 cat /proc/mtd
 ```
 
-将板型信息和分区名称与文档中的 AN8855 目标对照。如果无法明确确认设备和布局，
-立即停止。先备份可恢复的配置，并记录镜像文件名和 SHA-256。遵循针对该设备和
-当前固件验证过的 initramfs 转换说明。不要从无关 AX3000T 指南复制通用强制
-`mtd` 命令。路由器确认启动到 AN8855 单 UBI initramfs 后，再按项目验证过的升级
-流程使用匹配的 AN8855 sysupgrade 镜像。
+本项目要求 `ubus` 输出中的板型标识为 `xiaomi,mi-router-ax3000t-an8855`。
+`/proc/mtd` 中的系统分区名称应为 `ubi`，大小应为十六进制 `07000000`（112 MiB）。
+项目 DTS 定义的起始偏移是十六进制 `00600000`；`/proc/mtd` 不显示偏移，因此
+不能靠这条命令确认偏移。原厂双分区设备通常会分别显示 `ubi` 和 `ubi_kernel`。
+如果板型名、分区名或大小不符或缺失，就停止操作：这不能确认是适用于本项目镜像的
+目标设备。先备份可恢复的配置并记录镜像文件名、SHA-256。遵循针对该设备和当前
+固件验证过的 initramfs 转换说明。不要从无关 AX3000T 指南复制通用强制 `mtd` 命令。
+路由器确认启动到 AN8855 单 UBI initramfs 后，再按项目验证过的升级流程使用匹配的
+AN8855 sysupgrade 镜像。
 
 `sysupgrade -n` 会丢弃原配置。使用前应确认能够重新配置设备，并准备好恢复路径。
 不要在原厂双分区目标与本单 UBI 目标之间直接交叉刷写。
 
-首次启动时通过可信有线 LAN 连接。默认 LAN 地址为 `192.168.31.1`，Wi-Fi 射频
-处于禁用状态。设置强 root 密码、配置 Wi-Fi 加密和凭据后，再启用 Wi-Fi。ttyd
-和 UPnP 应仅用于可信 LAN；不要把它们暴露到 WAN 或开放无线网络。OpenClash 是
-可选组件，需要从 APK 单独安装。恢复或升级后，检查 LAN 访问、WAN/链路状态、
-板型和固件版本；再重启一次，确认系统与配置能够持久保存。
+首次启动后，请在路由器所在可信环境连接开放的 `OpenWrt` Wi-Fi，然后访问
+`http://192.168.31.1`，进入 LuCI 设置强 root 密码和 WPA2/WPA3 无线凭据。
+该配置网络没有 Wi-Fi 密码，附近人员也可能先连接；请在可信地点通过有线刷机，
+并立即完成安全设置。首次启动默认关闭 ttyd 和 UPnP。OpenClash 是可选组件，需要
+从 APK 单独安装。恢复或升级后，检查 LAN 访问、WAN/链路状态、板型和固件版本；
+再重启一次，确认系统与配置能够持久保存。
 
 ## 常见故障
 
@@ -207,7 +215,8 @@ MAC 地址、私有 IP 规划、Tailscale 身份或本地用户名路径的日�
 或 Release 校验表核对 SHA-256。如果有适用于该硬件且已确认的厂商恢复流程，就
 严格按该流程操作；如果没有，先取得硬件专用说明再写入。OpenWrt 启动后，检查
 LAN 访问、WAN/链路状态、板型和固件版本；再重启一次，确认系统与配置能够持久
-保存。启用无线前先设置 root 密码和加密 Wi-Fi。
+保存。首次启动后连接开放的 `OpenWrt` 配置网络，并立即设置 root 密码及加密 Wi-Fi；
+ttyd 和 UPnP 默认关闭。
 
 恢复原则和布局事实维护在 [router-state.md](docs/reference/router-state.md)。构建
 成功或发布了 GitHub Release，都不能证明设备已通过实机刷写或恢复验收。
@@ -238,6 +247,10 @@ Release 还包含 `manifest-stable.json`，与三个构建产物一起校验。�
 ## 限制
 
 - 仅支持 OpenWrt 稳定版 `v25.12.7` 构建通道。
+- 首次启动会广播开放的 `OpenWrt` 配置 AP，方便有线刷机后立即无线连接。请尽快
+  设置 root 和 Wi-Fi 凭据；ttyd 与 UPnP 保持关闭。
+- 固定的 TurboACC 准备脚本会克隆其载荷仓库的默认分支；此构建契约没有完全
+  固定该嵌套载荷。
 - 固定的 TurboACC 准备脚本会克隆其载荷仓库的默认分支；此构建契约没有完全
   固定该嵌套载荷。
 - 仓库门禁和 `--prepare-only` 不能证明完整固件编译成功，也不能证明实机刷写/恢复
@@ -264,7 +277,7 @@ Release 还包含 `manifest-stable.json`，与三个构建产物一起校验。�
 安装仓库治理工具并运行原生验证门禁：
 
 ```sh
-npm ci
+bun install --frozen-lockfile
 ./scripts/repository-check
 ```
 

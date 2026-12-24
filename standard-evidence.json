@@ -170,7 +170,7 @@
     },
     "build-release-preservation": {
       "status": "PASS",
-      "implementation": "OpenWrt stable v25.12.7 build and SemVer immutable release contracts with AN8855 single-UBI support",
+      "implementation": "OpenWrt stable v25.12.7 build and SemVer immutable release contracts with AN8855 single-UBI support and an open first-boot setup AP",
       "verification": "Clean-tree stable build completed at repo a8348eb: kernel, images, OpenClash APK, manifest and checksums written; initramfs passes the 26 MiB gate; publish-release SemVer contract validated. Physical flash acceptance remains outstanding",
       "evidence": [
         "scripts/build-firmware",
@@ -191,11 +191,11 @@
     },
     "rill-standard-toolchain": {
       "status": "PASS",
-      "implementation": "Pinned immutable v0.1.42 release archive and lockfile integrity",
-      "verification": "Release SHA-256 was verified against GitHub asset digest; lockfile pins version and SRI",
+      "implementation": "Pinned immutable v0.1.42 release archive and Bun lockfile integrity",
+      "verification": "Release SHA-256 matches GitHub asset digest; Bun 1.5.0 frozen install uses committed bun.lock",
       "evidence": [
         "package.json",
-        "package-lock.json",
+        "bun.lock",
         "docs/reference/delivery-metrics.md"
       ]
     },
@@ -211,11 +211,11 @@
     },
     "core-toolchain": {
       "status": "PASS",
-      "implementation": "Pinned @rill/standard v0.1.42 core-toolchain contract and integrity-verified release archive",
-      "verification": "checkDeliveryGate validates contract.coreToolchain against the canonical v0.1.42 pins; host deviations and native check scope are recorded in docs/reference/delivery-metrics.md and docs/reference/rebuild-evidence.md",
+      "implementation": "Pinned Rill Standard v0.1.42 with Bun 1.5.0 and committed bun.lock",
+      "verification": "Frozen Bun install matches bun.lock and archive integrity",
       "evidence": [
         "package.json",
-        "package-lock.json",
+        "bun.lock",
         "docs/reference/delivery-metrics.md",
         "docs/reference/rebuild-evidence.md"
       ]

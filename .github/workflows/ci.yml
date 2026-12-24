@@ -29,6 +29,10 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 1
           persist-credentials: false
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
       - name: Project-native validation
         run: ./scripts/repository-check
       - name: Patch ledger consistency
@@ -57,15 +61,19 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
       - name: Validate commit messages with Rill Standard
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.event.pull_request.base.ref || github.base_ref }}
           BEFORE_SHA: ${{ github.event.before }}
         run: |
-          npm ci --ignore-scripts
-          npm run test:standard
-          node scripts/rebuild-gate.mjs
+          bun install --frozen-lockfile --ignore-scripts
+          bun run test:standard
+          bun run scripts/rebuild-gate.mjs
           ./scripts/standard-evidence-check.mjs standard-evidence.json draft
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git fetch --no-tags origin "$BASE_REF"
@@ -115,6 +123,10 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
       - name: Evaluate exact-head evidence
         env:
           GITHUB_TOKEN: ""
@@ -125,8 +137,8 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -eu
-          npm ci --ignore-scripts
+          bun install --frozen-lockfile --ignore-scripts
           # CI validates the full Standard contract except the external GitHub
           # independent review, which cannot exist before a human reviews the
           # PR. Strict acceptance is evaluated after that review arrives.
-          node scripts/standard-acceptance.mjs "$RUNNER_TEMP/standard-evidence.json" "$GITHUB_REPOSITORY" "$PR_NUMBER" "$HEAD_SHA" draft
+          bun run scripts/standard-acceptance.mjs "$RUNNER_TEMP/standard-evidence.json" "$GITHUB_REPOSITORY" "$PR_NUMBER" "$HEAD_SHA" draft
