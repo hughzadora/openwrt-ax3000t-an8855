@@ -30,7 +30,7 @@ test("first boot enables generated setup APs and disables exposed services", () 
     mkdirSync(binDir);
     const logPath = join(root, "commands.log");
     const uciPath = join(binDir, "uci");
-    writeFileSync(uciPath, `#!/bin/sh\nprintf 'uci %s\\n' "$*" >> '${logPath}'\ncase "$*" in *get*) printf present ;; esac\n`);
+    writeFileSync(uciPath, `#!/bin/sh\nprintf 'uci %s\\n' "$*" >> '${logPath}'\ncase "$*" in *get*wireless.*radio1*) if [ "\${MISSING_RADIO1:-}" = 1 ]; then exit 0; fi; printf present ;; *get*) printf present ;; esac\n`);
     chmodSync(uciPath, 0o755);
     const wifiPath = join(binDir, "wifi");
     writeFileSync(wifiPath, `#!/bin/sh\nprintf 'wifi %s\\n' "$*" >> '${logPath}'\n`);
@@ -53,7 +53,18 @@ test("first boot enables generated setup APs and disables exposed services", () 
     assert.match(commands, /uci -q set upnpd\.config\.enable_upnp=0/);
     assert.doesNotMatch(commands, /ttyd\.\@ttyd\[0\]\.enable=1/);
     assert.doesNotMatch(commands, /upnpd\.config\.enabled=1/);
+    assert.doesNotMatch(commands, /wireless\.default_radio[01]\.ssid=/);
+    assert.doesNotMatch(commands, /wireless\.default_radio[01]\.key=/);
     assert.match(commands, /wifi reload/);
+
+    writeFileSync(logPath, "");
+    execFileSync("sh", [runnablePath], {
+      env: { ...process.env, PATH: `${binDir}:${process.env.PATH}`, MISSING_RADIO1: "1" },
+    });
+    const singleRadioCommands = readFileSync(logPath, "utf8");
+    assert.match(singleRadioCommands, /wireless\.radio0\.disabled=0/);
+    assert.doesNotMatch(singleRadioCommands, /wireless\.radio1\.disabled=0/);
+    assert.doesNotMatch(singleRadioCommands, /wireless\.default_radio1\.disabled=0/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
