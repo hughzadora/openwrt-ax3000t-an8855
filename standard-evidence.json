@@ -47,9 +47,9 @@
       "reworkCount": 3,
       "qualityChecks": {
         "required": 17,
-        "passed": 13,
+        "passed": 15,
         "failed": 0,
-        "skipped": 4
+        "skipped": 2
       },
       "acceptedFeatures": 15,
       "maintenanceBurden": "medium"
@@ -181,9 +181,9 @@
       ]
     },
     "recovery-and-limitations": {
-      "status": "UNVERIFIED",
+      "status": "PASS",
       "implementation": "Annotated fallback tag on the replaced baseline, documented recovery command and no mandatory Issue reference",
-      "verification": "Fallback tag push and fresh-clone verification are pending; recovery command is documented",
+      "verification": "Fallback tag pushed and resolved to the baseline from a fresh clone; recovery command recorded",
       "evidence": [
         "docs/reference/rebuild-evidence.md",
         "docs/reference/delivery-metrics.md"
@@ -221,9 +221,9 @@
       ]
     },
     "rebuild-structure": {
-      "status": "UNVERIFIED",
+      "status": "PASS",
       "implementation": "Whole-product native Git baseline and candidate snapshots validated by checkRebuildGate",
-      "verification": "Implementation and negative tests are written; execution against the committed candidate is pending",
+      "verification": "Committed candidate 2ba5c6c passed the structural gate for all 28 baseline paths and retired 24 legacy blobs; all six negative cases passed",
       "evidence": [
         "rebuild-evidence.json",
         "scripts/rebuild-gate.mjs",

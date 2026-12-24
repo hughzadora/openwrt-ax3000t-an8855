@@ -18,7 +18,7 @@ metrics and release evidence are in
 | Archive SHA-256 | `50d7761db1cc243f2a4d9f8341fdf437a4d1c4b9e286b7088ff4e970caa7a790` |
 | Lockfile integrity | `sha512-miWPAX3/V8c7jYGRjHsWJs2osnaJ/1xwpsyu+4hvl+iwy14K7d2KG2M+0S5c7BLfrzqa4kLW72+4zKJHBR/UhA==` |
 | Baseline commit | `d9c70f5faf5744908b80d2501abfc7133c293661` (`origin/main`, the commit being replaced) |
-| Fallback tag | Planned: `fallback/rebuild-2026-12-24` on the baseline; not yet pushed or verified from a fresh clone |
+| Fallback tag | `fallback/rebuild-2026-12-24` — annotated tag pushed to `origin` and verified from a fresh clone |
 | Recovery command | `git switch -c recovery/rebuild fallback/rebuild-2026-12-24` |
 | Scope | Whole-product: every one of the 28 tracked paths in the baseline commit |
 | Candidate | Exact PR head SHA; generated at runtime, never embedded in a committed file |
@@ -51,7 +51,7 @@ permission and replacement blobs from native Git snapshots.
 | Replace in place | 22 | `AGENTS.md`, `README.md`, `.gitignore`, `.githooks/commit-msg`, `.github/workflows/ci.yml`, `docs/README.md`, `docs/development/guide.md`, `docs/operations/home-router.md`, `docs/reference/delivery-metrics.md`, `docs/reference/router-state.md`, `patches/README.md`, `patches/VERIFIED_COMMIT`, `scripts/build-firmware`, `scripts/check-format`, `scripts/check-links`, `scripts/commit-policy-check`, `scripts/generate-config-seed.sh`, `scripts/inject-firstboot-defaults.sh`, `scripts/publish-release`, `scripts/pull-request-check`, `scripts/README.md`, `scripts/repository-check` |
 | Replace from retired path | 1 | `patches/main/0001-add-an8855-target.patch` → `patches/stable/0001-add-an8855-target.patch` |
 | Retain (permitted) | 4 | `.gitattributes` (LF normalization), `.github/workflows/pull-request.yml` (hosted PR body/validation contract), `patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts` (authoritative single-UBI DTS), `scripts/check-image-size.sh` (26 MiB initramfs gate) |
-| Planned removal | 1 | `scripts/commit-msg-check` (unused duplicate policy; removal is pending) |
+| Remove | 1 | `scripts/commit-msg-check` (unused duplicate policy; removed from candidate) |
 
 The candidate adds the governance files required by v0.1.42 and this rebuild
 (`README.zh-CN.md`, `rebuild-evidence.json`, `scripts/rebuild-gate.mjs`,
@@ -79,11 +79,11 @@ format and link checks, and delivery metrics record explicitly.
 | `delivery-metrics` | Honest elapsed, features, retries, rework, interventions, checks, burden | Checked against Standard schema by `checkDeliveryGate` | `docs/reference/delivery-metrics.md`; `standard-evidence.json` | PASS |
 | `hook-safety` | Narrow deterministic commit hook; empty/comment messages rejected | Native `commit-msg` hook delegating to pinned commitlint | `.githooks/commit-msg`; commitlint hook tests | PASS |
 | `build-release-preservation` | Stable v25.12.7 build contract, AN8855 target and immutable release path preserved | `scripts/build-firmware`; `scripts/publish-release`; CI entrypoint checks | `scripts/build-firmware`; `scripts/publish-release`; `patches/stable/0001-add-an8855-target.patch`; `patches/VERIFIED_COMMIT`; delivery metrics | PASS (physical flash remains outstanding) |
-| `recovery-and-limitations` | Fallback/recovery path and limitations recorded | Annotated fallback tag at baseline; recovery command documented | Planned tag `fallback/rebuild-2026-12-24`; this record; delivery metrics | UNVERIFIED until push and fresh-clone verification |
+| `recovery-and-limitations` | Fallback/recovery path and limitations recorded | Annotated fallback tag at baseline; recovery command documented | `fallback/rebuild-2026-12-24`; fresh-clone resolution `d9c70f5faf5744908b80d2501abfc7133c293661`; this record | PASS |
 | `rill-standard-toolchain` | Pinned immutable Standard archive and lockfile integrity | `package.json` release URL; `package-lock.json` SRI | `package.json`; `package-lock.json`; delivery metrics | PASS |
 | `external-plugin-delivery` | Pinned feeds/TurboACC applied and retained by defconfig | `scripts/build-firmware`; stable `--prepare-only`; clean full build | Build manifest at `a8348eb`; delivery metrics | PASS |
 | `core-toolchain` | Canonical v0.1.42 common pins validated; applicability honest | `checkCoreToolchain` via `checkDeliveryGate`; host deviations recorded | `standard-evidence.json`; `package-lock.json`; delivery metrics | PASS with recorded host limitation |
-| `rebuild-structure` | Whole-product baseline coverage, dispositions and legacy retirement proven | `scripts/rebuild-gate.mjs` calls `checkRebuildGate` with native Git snapshots; local and hosted execution is pending | `rebuild-evidence.json`; `scripts/rebuild-gate.mjs`; `scripts/rebuild-gate.test.mjs`; future CI logs | UNVERIFIED until tests and committed-candidate gate pass |
+| `rebuild-structure` | Whole-product baseline coverage, dispositions and legacy retirement proven | `scripts/rebuild-gate.mjs` calls `checkRebuildGate` with native Git snapshots | `rebuild-evidence.json`; candidate `2ba5c6c`; gate output covered 28 paths and retired 24 blobs; six negative tests pass | PASS |
 | `independent-review` | Non-author GitHub `APPROVED` review on the exact head SHA | `scripts/standard-acceptance.mjs` reads GitHub reviews; strict acceptance gate | PR #2 reviews API; acceptance logs | UNVERIFIED until Owner approves exact head |
 | `hosted-ci` | Required hosted jobs succeed on the exact head SHA | GitHub Actions `gates` and `commit-policy` prerequisites; `standard-acceptance.mjs` draft job | `.github/workflows/ci.yml`; exact-head run logs | UNVERIFIED in committed record; CI derives PASS on exact head |
 | Distributed commit policy contract | Policy distributed by `@rill/standard` and executed natively | `commitlintConfig` import; hook; CI range check | `commitlint.config.mjs`; `scripts/commit-policy-check` | PASS |
@@ -93,17 +93,15 @@ format and link checks, and delivery metrics record explicitly.
 | Delivery metrics record | Current metrics, checks, outcome matrix and limitations recorded | `checkDeliveryGate` schema; periodic review | `docs/reference/delivery-metrics.md` | PASS |
 
 Draft transport may carry only evidenced UNVERIFIED `independent-review` and
-`hosted-ci` rows. The current candidate is not eligible for draft transport:
-`recovery-and-limitations` and `rebuild-structure` remain UNVERIFIED until the
-fallback tag is verified and the rebuild tests/gate pass. Strict acceptance
-also requires a real exact-head approval and successful hosted jobs; the
-release publish path is separate from Rill PR acceptance.
+`hosted-ci` rows. Local outcomes, including `recovery-and-limitations` and
+`rebuild-structure`, pass on candidate `2ba5c6c`. Strict acceptance also
+requires a real exact-head approval and successful hosted jobs; the release
+publish path is separate from Rill PR acceptance.
 
 ## Retired paths, caller migration and obsolete references
 
-- `scripts/commit-msg-check` is identified for removal; it remains in the
-  current working tree, so the declared disposition is not yet satisfied. The
-  native hook and CI already delegate directly to pinned commitlint.
+- `scripts/commit-msg-check` was removed with no callers; the native hook and
+  CI delegate directly to the pinned `@rill/standard` commitlint config.
 - `patches/main/0001-add-an8855-target.patch` is retired and replaced by
   `patches/stable/0001-add-an8855-target.patch`; `scripts/build-firmware`,
   `.github/workflows/ci.yml`, `patches/README.md`, `README.md`, the Chinese
@@ -118,11 +116,10 @@ release publish path is separate from Rill PR acceptance.
 
 ## Verification and limitations
 
-- Local structural gate and negative tests are implemented but not yet run.
-  The intended gate compares `git ls-tree -r --full-tree` snapshots of the
-  configured baseline and committed `HEAD`; `checkRebuildGate` validates every
-  disposition, retention, replacement blob and retired blob. Execution remains
-  required before these rows can be marked PASS.
+- Local structural gate compares `git ls-tree -r --full-tree` snapshots of the
+  configured baseline and committed candidate `2ba5c6c`; `checkRebuildGate`
+  validated all 28 baseline paths and retired 24 legacy blobs. The six
+  positive/negative rebuild-gate tests passed.
 - Hosted verification: the `Commit policy` job runs `npm run test:standard`,
   `node scripts/rebuild-gate.mjs` and the draft Standard gate on the exact
   pull-request head.

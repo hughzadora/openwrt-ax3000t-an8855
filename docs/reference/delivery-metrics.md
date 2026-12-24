@@ -16,7 +16,7 @@ the verified archive SHA-256 is
 | Retries | 1 changed-hypothesis repair; no repeated same-cause repair attempts |
 | Rework | 3 candidate refinements after review and Owner corrections |
 | Owner interventions | 5 direct instructions/corrections, including stable channel, requested packages, Rill v0.1.42 rebuild, SemVer v0.1.0 release and Chinese README |
-| Required outcomes | 17 Standard outcomes: 13 currently PASS and 4 UNVERIFIED; no failures recorded |
+| Required outcomes | 17 Standard outcomes: 15 currently PASS and 2 UNVERIFIED; no failures recorded |
 | Maintenance burden | Medium: one pinned Node governance dependency set, Standard evidence adapters and tests; firmware build dependencies remain separate |
 
 The candidate has not completed local verification, fallback checkpoint
@@ -32,8 +32,8 @@ the baseline inventory, structural map and recovery plan.
 | Build artifacts | PASS | `build/out-stable/` contains factory UBI, sysupgrade image, `stable-luci-app-openclash-0.48.002.apk`, `build-manifest.json` and `SHA256SUMS.txt`; build manifest repository SHA is `a8348ebbf33eebde03fc08bba4d20356840be4f6`. |
 | SemVer release implementation | PASS | `scripts/publish-release` requires SemVer 2.0.0 `vMAJOR.MINOR.PATCH`, rejects malformed tags before staging, supports prerelease/build metadata, and treats tags/releases as immutable. Tag validation cases were exercised locally. |
 | v0.1.0 GitHub Release | NOT PUBLISHED | No release publication or remote asset verification is recorded. The requested release must target the build manifest commit and contain the built images, OpenClash APK, manifest and checksums. |
-| Whole-product rebuild gate | PENDING | `rebuild-evidence.json`, `scripts/rebuild-gate.mjs` and negative tests are implemented. Tests and the gate against a committed candidate have not yet been run. |
-| Fallback recovery tag | PENDING | `fallback/rebuild-2026-12-24` is planned on baseline `d9c70f5faf5744908b80d2501abfc7133c293661`; push and fresh-clone verification have not been observed. |
+| Whole-product rebuild gate | PASS | Candidate `2ba5c6c` covers all 28 baseline paths and retires 24 legacy blobs; all six rebuild-gate tests passed. |
+| Fallback recovery tag | PASS | Annotated `fallback/rebuild-2026-12-24` pushed and verified from a fresh clone to baseline `d9c70f5faf5744908b80d2501abfc7133c293661`. |
 | Independent review | UNVERIFIED | Requires an actual GitHub approval from a reviewer other than the PR author, bound to the final exact head SHA. |
 | Hosted CI | UNVERIFIED | Requires a hosted run for the final pushed PR #2 head. |
 
@@ -51,11 +51,11 @@ the baseline inventory, structural map and recovery plan.
 | Delivery metrics | Required metrics and complete 17-outcome map | This file; `standard-evidence.json` | PASS |
 | Hook safety | Native commit hook delegates to commitlint | `.githooks/commit-msg`; `commitlint.config.mjs` | PASS |
 | Build/release behavior | Stable v25.12.7 build and SemVer immutable release entrypoints | Build artifacts at `a8348eb`; `scripts/build-firmware`; `scripts/publish-release` | PASS |
-| Recovery and limitations | Annotated fallback tag on replaced baseline and documented recovery command | `docs/reference/rebuild-evidence.md`; tag push and fresh clone still pending | UNVERIFIED |
+| Recovery and limitations | Annotated fallback tag on replaced baseline and documented recovery command | `fallback/rebuild-2026-12-24`; fresh-clone resolution to `d9c70f5faf5744908b80d2501abfc7133c293661` | PASS |
 | Rill Standard toolchain | Immutable v0.1.42 archive, npm SRI and verified SHA-256 | `package.json`; `package-lock.json`; this file | PASS |
 | External plugin delivery | Pinned OpenWrt feeds and TurboACC setup in stable preparation | Stable prepare-only result and build manifest | PASS |
 | Core toolchain | Canonical v0.1.42 pins recorded; host deviations stated without claiming installation | `standard-evidence.json`; host inventory and this file | PASS |
-| Rebuild structure | Whole-product baseline/candidate tree gate and failure tests | `rebuild-evidence.json`; `scripts/rebuild-gate.mjs`; `scripts/rebuild-gate.test.mjs` | UNVERIFIED pending execution |
+| Rebuild structure | Whole-product baseline/candidate tree gate and failure tests | Candidate `2ba5c6c`; 28 baseline paths covered; 24 legacy blobs retired; six tests passed | PASS |
 | Independent review | Exact-head approval from a non-author reviewer | GitHub review state and `scripts/standard-acceptance.mjs` | UNVERIFIED |
 | Hosted CI | Repository gates and commit policy pass on exact pushed candidate | `.github/workflows/ci.yml`; final PR #2 run | UNVERIFIED |
 
