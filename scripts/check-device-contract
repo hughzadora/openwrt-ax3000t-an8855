@@ -1,0 +1,61 @@
+#!/bin/sh
+# Exercise the AX3000T first-boot service gate and FIT size boundary.
+set -eu
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+probe_dir=$(mktemp -d "${TMPDIR:-/tmp}/ax3000t-fit-check.XXXXXX")
+marker_dir=$probe_dir/marker
+mkdir "$marker_dir"
+trap 'rm -rf "$probe_dir"' EXIT HUP INT TERM
+services=package/base-files/files/etc/uci-defaults/99-router-services
+run_services() {
+  sed "s|/tmp/router-new-network|$marker_dir/router-new-network|; s|/etc/init.d/|service_stub |g" "$services" |
+    sh -c '
+      uci() { printf "%s\n" "$*"; }
+      service_stub() { :; }
+      . /dev/stdin
+    '
+}
+
+if [ -n "$(run_services)" ]; then
+  printf 'FAIL: first-boot services ran without the new-network marker\n' >&2
+  exit 1
+fi
+touch "$marker_dir/router-new-network"
+fresh_output=$(run_services)
+rm -f "$marker_dir/router-new-network"
+printf '%s\n' "$fresh_output" | grep -Fq 'upnpd.config.secure_mode=1' || {
+  printf 'FAIL: secure UPnP is not enabled on first boot\n' >&2
+  exit 1
+}
+if printf '%s\n' "$fresh_output" | grep -Eq 'network\.|dhcp\.|wireless\.'; then
+  printf 'FAIL: first-boot service defaults modify network configuration\n' >&2
+  exit 1
+fi
+
+probe() {
+  {
+    awk '/^define Build\/ax3000t-check-fit$/ { inside = 1 } inside { print } /^endef$/ && inside { exit }' \
+      target/linux/mediatek/image/filogic.mk
+    # Keep make's automatic variables and function call literal in this generated probe.
+    # shellcheck disable=SC2016
+    printf '.PHONY: probe\nprobe:\n\ttruncate -s %s $@\n\t$(call Build/ax3000t-check-fit)\n' "$1"
+  } | make -s -C "$probe_dir" -f - probe 2>&1
+}
+
+probe 27262976 >/dev/null || {
+  printf 'FAIL: FIT guard rejected the exact 26 MiB boundary\n' >&2
+  exit 1
+}
+if probe 27262977 >"$probe_dir/over-limit.log" 2>&1; then
+  printf 'FAIL: FIT guard accepted a file one byte above 26 MiB\n' >&2
+  exit 1
+fi
+if ! grep -Fq 'exceeds stock U-Boot limit (26 MiB)' "$probe_dir/over-limit.log"; then
+  printf 'FAIL: over-limit probe failed for an unrelated reason\n' >&2
+  exit 1
+fi
+
+printf 'ok: first-boot service gate and 26 MiB FIT boundary\n'
