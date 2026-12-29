@@ -32,18 +32,18 @@
     },
     "metrics": {
       "startedAt": "2026-12-29T05:45:00Z",
-      "completedAt": null,
+      "completedAt": "2026-12-29T08:55:22Z",
       "elapsedMinutes": null,
       "ownerInterventions": 1,
       "retryCount": 0,
       "reworkCount": 0,
       "qualityChecks": {
         "required": 17,
-        "passed": 14,
-        "skipped": 3,
+        "passed": 15,
+        "skipped": 2,
         "failed": 0
       },
-      "acceptedFeatures": 0,
+      "acceptedFeatures": 15,
       "maintenanceBurden": "medium"
     },
     "coreToolchain": {
@@ -76,8 +76,8 @@
     },
     "environment-discovery": {
       "status": "PASS",
-      "implementation": "environment-discovery for the native AX3000T single-UBI source tree",
-      "verification": "Local source contract only: feeds.conf.default. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
+      "implementation": "Reproducible OpenWrt 25.12.7 stable source and exact pinned package, LuCI, routing, telephony, video and small-package feeds.",
+      "verification": "Fetched feeds from the committed feed revisions in a clean task worktree. Confirmed packages feed resolves to 68f46d5b72031fee03fb43cce1ec09899c4e7dc2 and has no untracked 005 shadow gettext patch. The successful clean world build confirms the pinned feed set works with ax3000t.config.",
       "evidence": [
         "feeds.conf.default"
       ]
@@ -142,8 +142,8 @@
     },
     "build-release-preservation": {
       "status": "PASS",
-      "implementation": "build-release-preservation for the native AX3000T single-UBI source tree",
-      "verification": "Local source contract only: ax3000t.config, target/linux/mediatek/image/filogic.mk. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
+      "implementation": "Native OpenWrt AX3000T AN8855 single-UBI target, pinned package feeds, compatible dnsmasq-full configuration and build-time stock FIT enforcement.",
+      "verification": "Cold `make -j2` passed from clean build directories using exact candidate 4e8a1fd. Feeds were fetched at the pinned commits; the 005 shadow patch was absent. `dnsmasq-full` includes DHCPv6 and the conflicting standalone package is disabled. FIT=21006736 bytes, below the 25 MiB warning threshold and 26 MiB hard limit; all generated checksums and profile metadata verify. See logs/native-4e8a1fd.log and logs/build-receipt.txt. This is local build evidence only; no physical device acceptance.",
       "evidence": [
         "ax3000t.config",
         "target/linux/mediatek/image/filogic.mk"
@@ -166,9 +166,9 @@
       ]
     },
     "external-plugin-delivery": {
-      "status": "UNVERIFIED",
-      "implementation": "external-plugin-delivery for the native AX3000T single-UBI source tree",
-      "verification": "Pending external verification or cold build; no release claim.",
+      "status": "PASS",
+      "implementation": "Native OpenWrt feeds pinned by feeds.conf.default provide TurboACC, Tailscale, UPnP and the selected Luci packages.",
+      "verification": "Cold feed fetch at the pinned revisions, make defconfig and complete make -j2 passed for the selected AX3000T profile. User configuration retains dnsmasq-full with DHCPv6 and all selected package symbols. OpenClash and ttyd remain m APKs. See ax3000t.config, logs/native-4e8a1fd.log and logs/build-receipt.txt.",
       "evidence": [
         "feeds.conf.default"
       ]
@@ -176,7 +176,7 @@
     "core-toolchain": {
       "status": "PASS",
       "implementation": "core-toolchain for the native AX3000T single-UBI source tree",
-      "verification": "Local source contract only: package.json, bun.lock. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
+      "verification": "Installed exact Bun 1.5.0 dependencies with `bun install --frozen-lockfile --ignore-scripts`; 20 native tests pass. Repository check, pinned Action lint, commit policy and the 42-path rebuild gate pass on the candidate. The shadow gettext fix does not need a feed mutation: it is absent from the clean pinned feed, and the cold build passed. Gitleaks reported 17 generic matches in 11 files; each file's blob exactly matches upstream v25.12.7. No private keys or local credentials were included.",
       "evidence": [
         "package.json",
         "bun.lock"
@@ -184,8 +184,8 @@
     },
     "rebuild-structure": {
       "status": "PASS",
-      "implementation": "rebuild-structure for the native AX3000T single-UBI source tree",
-      "verification": "Local source contract only: rebuild-evidence.json. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
+      "implementation": "Replace the prior standalone build orchestrator with one native OpenWrt source tree and the standard make/menuconfig contract.",
+      "verification": "The native Git tree gate covered all 42 baseline paths, verified each disposition and rejected 30 retired legacy blobs. The fallback tag and every v0.1.1 asset were resolved from origin and SHA256-verified from a fresh tag clone. The new task worktree began clean with no ignored build state; cold build directories and outputs were absent before compilation. The exact committed candidate cold-built successfully. Generated feeds, .config, build_dir, staging_dir, node_modules, logs and bin are ignored and not tracked. No release or device-state migration was performed.",
       "evidence": [
         "rebuild-evidence.json"
       ]
