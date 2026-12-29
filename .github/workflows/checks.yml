@@ -19,10 +19,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Check out the event commit
+      - name: Check out the event tree
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Check repository-owned shell syntax
@@ -33,10 +33,13 @@ jobs:
             package/base-files/files/bin/config_generate \
             package/base-files/files/etc/uci-defaults/* \
             package/turboacc/shortcut-fe/shortcut-fe/files/etc/init.d/shortcut-fe \
-            package/turboacc/shortcut-fe/shortcut-fe/files/usr/bin/sfe_dump; do
+            package/turboacc/shortcut-fe/shortcut-fe/files/usr/bin/sfe_dump \
+            scripts/check-device-contract scripts/commit-policy-check scripts/pull-request-check; do
             [[ -f "$script" ]] || continue
             sh -n "$script"
           done
+
+          python3 -c 'import ast, pathlib; [ast.parse(pathlib.Path(p).read_text()) for p in ("scripts/check-format", "scripts/check-links")]'
 
       - name: Check repository-owned patch whitespace
         run: |
@@ -53,9 +56,44 @@ jobs:
             package/turboacc/ \
             ':(exclude)package/turboacc/shortcut-fe/shortcut-fe/src/sfe_cm.c' \
             target/linux/mediatek/dts/*ax3000t-an8855.dts \
+            target/linux/mediatek/dts/*ax3000t*.dts \
             target/linux/mediatek/filogic/base-files/etc/board.d/02_network \
             target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh \
             target/linux/mediatek/image/filogic.mk \
             target/linux/generic/hack-6.12/ \
             target/linux/generic/pending-6.12/ \
             target/linux/generic/config-6.12
+
+      - name: Check formatting and Markdown links
+        run: |
+          ./scripts/check-format
+          ./scripts/check-links
+          ./scripts/check-device-contract
+
+  commit-policy:
+    name: Commit policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out commits
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate Conventional Commits and Why/How sections
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          if [ "$EVENT_NAME" = pull_request ]; then
+            ./scripts/commit-policy-check "$PR_BASE_SHA..$PR_HEAD_SHA"
+          elif [ -n "$BEFORE_SHA" ] \
+            && [ "$BEFORE_SHA" != 0000000000000000000000000000000000000000 ]; then
+            ./scripts/commit-policy-check "$BEFORE_SHA..$CURRENT_SHA"
+          else
+            ./scripts/commit-policy-check "$CURRENT_SHA"
+          fi
