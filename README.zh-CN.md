@@ -60,7 +60,7 @@ sha256sum -c sha256sums
 
 ## 升级与恢复
 
-写入闪存前，将 `ubus call system board` 的结果与[设备树](target/linux/mediatek/dts/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts)中的 compatible 值对照，并独立核实实际分区表。先备份配置，并确认有适用于这款硬件与 bootloader 的可用恢复方式。如果设备身份、布局、镜像类型或恢复路径有任何不确定，立即停止。
+写入闪存前，确认 `ubus call system board` 能识别设备专属 compatible；将结果与[设备树](target/linux/mediatek/dts/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts)中设备专属的 compatible 值对照，然后独立核实实际分区表。先备份配置，并确认有适用于这款硬件与 bootloader 的可用恢复方式。如果设备身份、布局、镜像类型或恢复路径有任何不确定，立即停止。
 
 仅在匹配的单 UBI 系统上使用 `*-squashfs-sysupgrade.bin`。不要强刷，也不要用 sysupgrade 进行首次转换。Factory UBI 文件是 initramfs 启动容器；原厂 U-Boot 加载上限针对其中的 FIT，不是整个 UBI 容器的总大小。
 

@@ -60,7 +60,7 @@ Connect through an isolated wired LAN and confirm the device's board ID before c
 
 ## Upgrade and recovery
 
-Before writing flash, compare `ubus call system board` with the compatible value in the [device tree](target/linux/mediatek/dts/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts) and independently verify the actual partition map. Back up configuration and have a recovery method known to work for this exact hardware and bootloader. If identity, layout, image type or recovery path is uncertain, stop.
+Before writing flash, confirm `ubus call system board` identifies `xiaomi,mi-router-ax3000t-an8855`, matching the device-specific compatible in the [device tree](target/linux/mediatek/dts/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts), then independently verify the actual partition map. Back up configuration and have a recovery method known to work for this exact hardware and bootloader. If identity, layout, image type or recovery path is uncertain, stop.
 
 Use `*-squashfs-sysupgrade.bin` only from a matching single-UBI installation. Do not force an image or use sysupgrade for an initial conversion. The factory UBI file is an initramfs boot container; the stock U-Boot loader limit applies to the FIT inside it, not to the UBI container's total size.
 
