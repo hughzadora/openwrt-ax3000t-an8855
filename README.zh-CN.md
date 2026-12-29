@@ -22,7 +22,7 @@
 
 已提交的 [`ax3000t.config`](ax3000t.config) 是固件配置基线，选择了 Bootstrap LuCI 主题、TurboACC、Tailscale Community 和 UPnP。OpenClash 与 ttyd 作为独立软件包（`m`）编译，不安装进固件。具体构建的实际内容以生成的 manifest 为准；menuconfig 的修改会改变这些选择。
 
-首次启动默认启用安全模式的 UPnP 和 Tailscale 服务。脚本也会写入 LAN-only 的 ttyd 设置，但固件中并未安装 ttyd。将路由器接入不可信网络前应检查服务。本项目不会添加开放的配置 Wi-Fi。首次启动还会将 OpenWrt 官方软件包源切换到 USTC 镜像，见 [`97-package-mirror`](package/base-files/files/etc/uci-defaults/97-package-mirror)。
+首次启动默认启用安全模式的 UPnP 和 Tailscale 服务。固件中未安装 ttyd；若单独安装，请先检查其访问设置再启用。将路由器接入不可信网络前应检查服务。本项目不会添加开放的配置 Wi-Fi。首次启动还会将 OpenWrt 官方软件包源切换到 USTC 镜像，见 [`97-package-mirror`](package/base-files/files/etc/uci-defaults/97-package-mirror)。
 
 ## 编译
 
@@ -60,7 +60,7 @@ sha256sum -c sha256sums
 
 ## 升级与恢复
 
-写入闪存前，确认 `ubus call system board` 能识别设备专属 compatible；将结果与[设备树](target/linux/mediatek/dts/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts)中设备专属的 compatible 值对照，然后独立核实实际分区表。先备份配置，并确认有适用于这款硬件与 bootloader 的可用恢复方式。如果设备身份、布局、镜像类型或恢复路径有任何不确定，立即停止。
+写入闪存前，确认 `ubus call system board` 能识别设备专属 compatible `xiaomi,mi-router-ax3000t-an8855`；将结果与[设备树](target/linux/mediatek/dts/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts)中设备专属的 compatible 值对照，然后独立核实实际分区表。先备份配置，并确认有适用于这款硬件与 bootloader 的可用恢复方式。如果设备身份、布局、镜像类型或恢复路径有任何不确定，立即停止。
 
 仅在匹配的单 UBI 系统上使用 `*-squashfs-sysupgrade.bin`。不要强刷，也不要用 sysupgrade 进行首次转换。Factory UBI 文件是 initramfs 启动容器；原厂 U-Boot 加载上限针对其中的 FIT，不是整个 UBI 容器的总大小。
 

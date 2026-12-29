@@ -22,7 +22,7 @@ Build output is not a release. For a published release, verify its device name, 
 
 The committed [`ax3000t.config`](ax3000t.config) is the build profile. It selects the Bootstrap LuCI theme, TurboACC, Tailscale Community and UPnP for the image. OpenClash and ttyd are selected as separate packages (`m`), not installed in the image. The generated build manifest is authoritative for a particular build; menuconfig changes can change these selections.
 
-First-boot defaults enable secured UPnP and the Tailscale service. They also write LAN-only ttyd settings, but ttyd itself is not installed in the image. Review services before connecting the router to an untrusted network. No open setup Wi-Fi network is added by this project. The first-boot package setup changes official OpenWrt package URLs to the USTC mirror; see [`97-package-mirror`](package/base-files/files/etc/uci-defaults/97-package-mirror).
+First-boot defaults enable secured UPnP and the Tailscale service. ttyd is not installed in the image; if you install it separately, review its access settings before enabling it. Review services before connecting the router to an untrusted network. No open setup Wi-Fi network is added by this project. The first-boot package setup changes official OpenWrt package URLs to the USTC mirror; see [`97-package-mirror`](package/base-files/files/etc/uci-defaults/97-package-mirror).
 
 ## Build
 
