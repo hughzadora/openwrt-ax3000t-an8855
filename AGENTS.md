@@ -28,7 +28,7 @@ must not be edited without a stated reason:
 | First boot | `package/base-files/files/bin/config_generate`, `package/base-files/files/etc/uci-defaults/97-package-mirror`, `.../99-router-services` | first-boot defaults and the new-network marker |
 | Third-party feed | `feeds.conf.default` | pinned `small_package` feed that provides `luci-app-openclash` |
 | Portal | `README.md`, `README.zh-CN.md` | the project portal |
-| CI | `.github/workflows/checks.yml` | patch whitespace and repository-owned shell syntax checks |
+| CI | `.github/workflows/checks.yml`, `.github/workflows/ci.yml`, `.github/workflows/pull-request.yml` | source checks, Rill gates and PR contract validation |
 | Release | GitHub Releases | manually publish artifacts from the Owner-driven build of the exact merged source commit |
 | Governance | `AGENTS.md`, `LICENSE` | repository contract and license |
 
