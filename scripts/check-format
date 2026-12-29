@@ -16,7 +16,7 @@ def main() -> int:
             ).strip()
         )
         raw_files = subprocess.check_output(
-            ["git", "ls-files", "-z"], cwd=root
+            ["git", "ls-files", "-z", "--", ":(top,glob)*", ".github/workflows", ".githooks", "scripts/*-check", "scripts/check-*", "scripts/*.mjs", "target/linux/mediatek/dts/*ax3000t-an8855.dts"], cwd=root
         )
     except (OSError, subprocess.CalledProcessError) as exc:
         print(f"FAIL: not inside a git repository: {exc}", file=sys.stderr)

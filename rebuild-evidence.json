@@ -1,195 +1,247 @@
 {
-  "baseline": "d9c70f5faf5744908b80d2501abfc7133c293661",
+  "baseline": "922a7a5151ed8f844baf786207f6734645b9d41a",
   "scope": {
     "kind": "whole-product"
   },
   "permittedRetentions": [
-    ".gitattributes",
+    ".githooks/commit-msg",
     ".github/workflows/pull-request.yml",
-    "patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts",
-    "scripts/check-image-size.sh"
+    "bun.lock",
+    "commitlint.config.mjs",
+    "scripts/commit-policy-check",
+    "scripts/pull-request-check",
+    "scripts/rebuild-gate.mjs",
+    "scripts/rebuild-gate.test.mjs",
+    "scripts/standard-acceptance.mjs",
+    "scripts/standard-evidence-check.mjs",
+    "scripts/standard-evidence-check.test.mjs",
+    "scripts/standard-evidence.mjs"
   ],
   "artifacts": {
     ".gitattributes": {
-      "action": "retain",
-      "rationale": "Shared LF normalization policy; unchanged and still authoritative."
+      "action": "replace",
+      "targets": [
+        ".gitattributes"
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
     },
     ".githooks/commit-msg": {
-      "action": "replace",
-      "rationale": "Retained path now delegates directly to the pinned Rill Standard commitlint configuration and rejects empty messages.",
-      "targets": [
-        ".githooks/commit-msg"
-      ]
+      "action": "retain",
+      "rationale": "Preserve the existing locked tooling or review and commit enforcement independent of firmware packaging."
     },
     ".github/workflows/ci.yml": {
       "action": "replace",
-      "rationale": "Hosted gates now evaluate exact-head Rill evidence, commit policy and rebuild structure.",
       "targets": [
         ".github/workflows/ci.yml"
-      ]
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
     },
     ".github/workflows/pull-request.yml": {
       "action": "retain",
-      "rationale": "Hosted PR body contract and project validation remain authoritative and unchanged."
+      "rationale": "Preserve the existing locked tooling or review and commit enforcement independent of firmware packaging."
     },
     ".gitignore": {
       "action": "replace",
-      "rationale": "Ignores governance dependencies and generated build state under the rebuilt workflow.",
       "targets": [
         ".gitignore"
-      ]
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
     },
     "AGENTS.md": {
       "action": "replace",
-      "rationale": "Agent instructions now point at the v0.1.42 Standard, rebuild gate and stable build contract.",
       "targets": [
         "AGENTS.md"
-      ]
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
+    },
+    "INDEX.md": {
+      "action": "remove",
+      "rationale": "Superseded by the source-tree portal and native build. Prior release procedures and evidence remain at v0.1.1 and the baseline."
     },
     "README.md": {
       "action": "replace",
-      "rationale": "Product entry point rewritten for stable v25.12.7, SemVer releases, Rill Standard navigation and the Chinese mirror.",
       "targets": [
         "README.md"
-      ]
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
+    },
+    "README.zh-CN.md": {
+      "action": "replace",
+      "targets": [
+        "README.zh-CN.md"
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
+    },
+    "bun.lock": {
+      "action": "retain",
+      "rationale": "Preserve the existing locked tooling or review and commit enforcement independent of firmware packaging."
+    },
+    "commitlint.config.mjs": {
+      "action": "retain",
+      "rationale": "Preserve the existing locked tooling or review and commit enforcement independent of firmware packaging."
     },
     "docs/README.md": {
-      "action": "replace",
-      "rationale": "Documentation portal owns the updated authoritative roster, language mirrors and presentation contract.",
-      "targets": [
-        "docs/README.md"
-      ]
+      "action": "remove",
+      "rationale": "Superseded by the source-tree portal and native build. Prior release procedures and evidence remain at v0.1.1 and the baseline."
     },
     "docs/development/guide.md": {
-      "action": "replace",
-      "rationale": "Development guide documents the stable channel, governance gates and rebuild verification.",
-      "targets": [
-        "docs/development/guide.md"
-      ]
+      "action": "remove",
+      "rationale": "Superseded by the source-tree portal and native build. Prior release procedures and evidence remain at v0.1.1 and the baseline."
     },
     "docs/operations/home-router.md": {
-      "action": "replace",
-      "rationale": "Generic router operations guidance synchronized with the stable build boundaries.",
-      "targets": [
-        "docs/operations/home-router.md"
-      ]
+      "action": "remove",
+      "rationale": "Superseded by the source-tree portal and native build. Prior release procedures and evidence remain at v0.1.1 and the baseline."
     },
     "docs/reference/delivery-metrics.md": {
-      "action": "replace",
-      "rationale": "Delivery record rewritten with the current evidence, release provenance and limitations.",
-      "targets": [
-        "docs/reference/delivery-metrics.md"
-      ]
+      "action": "remove",
+      "rationale": "Superseded by the source-tree portal and native build. Prior release procedures and evidence remain at v0.1.1 and the baseline."
+    },
+    "docs/reference/rebuild-evidence.md": {
+      "action": "remove",
+      "rationale": "Superseded by the source-tree portal and native build. Prior release procedures and evidence remain at v0.1.1 and the baseline."
     },
     "docs/reference/router-state.md": {
+      "action": "remove",
+      "rationale": "Superseded by the source-tree portal and native build. Prior release procedures and evidence remain at v0.1.1 and the baseline."
+    },
+    "package.json": {
       "action": "replace",
-      "rationale": "Hardware/recovery reference synchronized with the single-UBI stable target.",
       "targets": [
-        "docs/reference/router-state.md"
-      ]
+        "package.json"
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
     },
     "patches/README.md": {
-      "action": "replace",
-      "rationale": "Patch ledger now documents the stable delta and removal condition.",
-      "targets": [
-        "patches/README.md"
-      ]
+      "action": "remove",
+      "rationale": "Superseded by the source-tree portal and native build. Prior release procedures and evidence remain at v0.1.1 and the baseline."
     },
     "patches/VERIFIED_COMMIT": {
-      "action": "replace",
-      "rationale": "Static lock advances to the peeled OpenWrt stable v25.12.7 commit.",
-      "targets": [
-        "patches/VERIFIED_COMMIT"
-      ]
+      "action": "remove",
+      "rationale": "Superseded by the source-tree portal and native build. Prior release procedures and evidence remain at v0.1.1 and the baseline."
     },
     "patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts": {
-      "action": "retain",
-      "rationale": "Shared single-UBI device tree is the authoritative hardware input and remains unchanged."
-    },
-    "patches/main/0001-add-an8855-target.patch": {
       "action": "replace",
-      "rationale": "Mainline snapshot delta retired and replaced by the stable v25.12.7 target delta.",
       "targets": [
-        "patches/stable/0001-add-an8855-target.patch"
-      ]
+        "target/linux/mediatek/dts/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts"
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
+    },
+    "patches/stable/0001-add-an8855-target.patch": {
+      "action": "replace",
+      "targets": [
+        "target/linux/mediatek/image/filogic.mk"
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
+    },
+    "rebuild-evidence.json": {
+      "action": "replace",
+      "targets": [
+        "rebuild-evidence.json"
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
     },
     "scripts/README.md": {
-      "action": "replace",
-      "rationale": "Script orientation updated for SemVer publishing, rebuild gate and Standard evidence adapters.",
-      "targets": [
-        "scripts/README.md"
-      ]
+      "action": "remove",
+      "rationale": "Superseded by the source-tree portal and native build. Prior release procedures and evidence remain at v0.1.1 and the baseline."
     },
     "scripts/build-firmware": {
       "action": "replace",
-      "rationale": "Build entrypoint targets the stable release channel, pinned feeds and TurboACC kernel fix.",
       "targets": [
-        "scripts/build-firmware"
-      ]
+        "Makefile"
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
     },
     "scripts/check-format": {
       "action": "replace",
-      "rationale": "Format check updated for tracked governance and documentation files.",
       "targets": [
         "scripts/check-format"
-      ]
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
     },
     "scripts/check-image-size.sh": {
-      "action": "retain",
-      "rationale": "26 MiB initramfs FIT gate remains authoritative and unchanged."
+      "action": "replace",
+      "targets": [
+        "target/linux/mediatek/image/filogic.mk"
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
     },
     "scripts/check-links": {
       "action": "replace",
-      "rationale": "Relative link check updated for the documentation portal and mirrors.",
       "targets": [
         "scripts/check-links"
-      ]
-    },
-    "scripts/commit-msg-check": {
-      "action": "remove",
-      "rationale": "Unused duplicate commit policy; the native hook and CI delegate directly to Rill Standard commitlint."
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
     },
     "scripts/commit-policy-check": {
+      "action": "retain",
+      "rationale": "Preserve the existing locked tooling or review and commit enforcement independent of firmware packaging."
+    },
+    "scripts/firstboot-defaults.test.mjs": {
       "action": "replace",
-      "rationale": "Range commit policy now runs the pinned Rill Standard commitlint configuration.",
       "targets": [
-        "scripts/commit-policy-check"
-      ]
+        "scripts/firstboot-defaults.test.mjs"
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
     },
     "scripts/generate-config-seed.sh": {
       "action": "replace",
-      "rationale": "Authoritative config seed rewritten for stable v25.12.7 packages and APK mirror.",
       "targets": [
-        "scripts/generate-config-seed.sh"
-      ]
+        "ax3000t.config"
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
     },
     "scripts/inject-firstboot-defaults.sh": {
       "action": "replace",
-      "rationale": "First-boot defaults set LAN, enabled Wi-Fi radios, MaoFan and LAN-only terminal/UPnP.",
       "targets": [
-        "scripts/inject-firstboot-defaults.sh"
-      ]
+        "package/base-files/files/etc/uci-defaults/99-router-services"
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
     },
     "scripts/publish-release": {
-      "action": "replace",
-      "rationale": "Release publisher rewritten for immutable SemVer Releases and staging confinement.",
-      "targets": [
-        "scripts/publish-release"
-      ]
+      "action": "remove",
+      "rationale": "Superseded by the source-tree portal and native build. Prior release procedures and evidence remain at v0.1.1 and the baseline."
     },
     "scripts/pull-request-check": {
-      "action": "replace",
-      "rationale": "PR body contract simplified to Summary and Validation without a mandatory Issue link.",
-      "targets": [
-        "scripts/pull-request-check"
-      ]
+      "action": "retain",
+      "rationale": "Preserve the existing locked tooling or review and commit enforcement independent of firmware packaging."
+    },
+    "scripts/rebuild-gate.mjs": {
+      "action": "retain",
+      "rationale": "Preserve the existing locked tooling or review and commit enforcement independent of firmware packaging."
+    },
+    "scripts/rebuild-gate.test.mjs": {
+      "action": "retain",
+      "rationale": "Preserve the existing locked tooling or review and commit enforcement independent of firmware packaging."
     },
     "scripts/repository-check": {
       "action": "replace",
-      "rationale": "Combined local gate rewritten for required files, pinned Actions, format and links.",
       "targets": [
         "scripts/repository-check"
-      ]
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
+    },
+    "scripts/standard-acceptance.mjs": {
+      "action": "retain",
+      "rationale": "Preserve the existing locked tooling or review and commit enforcement independent of firmware packaging."
+    },
+    "scripts/standard-evidence-check.mjs": {
+      "action": "retain",
+      "rationale": "Preserve the existing locked tooling or review and commit enforcement independent of firmware packaging."
+    },
+    "scripts/standard-evidence-check.test.mjs": {
+      "action": "retain",
+      "rationale": "Preserve the existing locked tooling or review and commit enforcement independent of firmware packaging."
+    },
+    "scripts/standard-evidence.mjs": {
+      "action": "retain",
+      "rationale": "Preserve the existing locked tooling or review and commit enforcement independent of firmware packaging."
+    },
+    "standard-evidence.json": {
+      "action": "replace",
+      "targets": [
+        "standard-evidence.json"
+      ],
+      "rationale": "Use the native source tree and single-UBI profile instead of a separate preparation checkout."
     }
   }
 }
