@@ -1,9 +1,0 @@
-# Static recovery lock for the supported OpenWrt stable release.
-# The lock is advanced only with an intentional change, a clean patch dry-run,
-# successful full build and recorded release evidence.
-#
-# Current stable release: v25.12.7 (peeled commit on openwrt-25.12).
-# The revision below passed a clean patch dry-run against v25.12.7;
-# full-build evidence is still required before treating it as a release
-# baseline.
-9b2171e9c4934faed2e074f9075c26686b55b505

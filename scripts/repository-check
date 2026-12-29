@@ -19,46 +19,13 @@ if ! command -v python3 >/dev/null 2>&1; then
   have_python=0
 fi
 
-for f in \
-  README.md \
-  README.zh-CN.md \
-  INDEX.md \
-  AGENTS.md \
-  package.json \
-  bun.lock \
-  commitlint.config.mjs \
-  standard-evidence.json \
-  rebuild-evidence.json \
-  scripts/standard-evidence-check.mjs \
-  scripts/standard-evidence.mjs \
-  scripts/standard-acceptance.mjs \
-  scripts/standard-evidence-check.test.mjs \
-  scripts/firstboot-defaults.test.mjs \
-  scripts/rebuild-gate.mjs \
-  scripts/rebuild-gate.test.mjs \
-  docs/README.md \
-  docs/development/guide.md \
-  docs/operations/home-router.md \
-  docs/reference/router-state.md \
-  docs/reference/delivery-metrics.md \
-  docs/reference/rebuild-evidence.md \
-  patches/README.md \
-  patches/VERIFIED_COMMIT \
-  patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts \
-  patches/stable/0001-add-an8855-target.patch \
-  scripts/build-firmware \
-  scripts/check-image-size.sh \
-  scripts/check-format \
-  scripts/check-links \
-  scripts/commit-policy-check \
-  scripts/generate-config-seed.sh \
-  scripts/inject-firstboot-defaults.sh \
-  scripts/pull-request-check \
-  scripts/publish-release \
-  scripts/README.md \
-  .githooks/commit-msg \
-  .github/workflows/ci.yml \
-  .github/workflows/pull-request.yml
+board=target/linux/mediatek/filogic/base-files
+for f in README.md README.zh-CN.md AGENTS.md Makefile feeds.conf.default ax3000t.config \
+  target/linux/mediatek/dts/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts \
+  target/linux/mediatek/image/filogic.mk "$board/etc/board.d/02_network" "$board/lib/upgrade/platform.sh" \
+  package.json bun.lock commitlint.config.mjs standard-evidence.json rebuild-evidence.json \
+  scripts/check-format scripts/check-links scripts/commit-policy-check scripts/pull-request-check \
+  .githooks/commit-msg .github/workflows/ci.yml .github/workflows/pull-request.yml .github/workflows/checks.yml
 do
   if [ -f "$f" ]; then
     pass "required file $f"
@@ -67,16 +34,9 @@ do
   fi
 done
 
-for s in \
-  scripts/build-firmware \
-  scripts/check-image-size.sh \
-  scripts/commit-policy-check \
-  scripts/generate-config-seed.sh \
-  scripts/inject-firstboot-defaults.sh \
-  scripts/pull-request-check \
-  scripts/publish-release \
-  scripts/repository-check \
-  .githooks/commit-msg
+for s in "$board/etc/board.d/02_network" "$board/lib/upgrade/platform.sh" \
+  package/base-files/files/etc/uci-defaults/99-router-services \
+  scripts/commit-policy-check scripts/pull-request-check scripts/repository-check .githooks/commit-msg
 do
   [ -f "$s" ] || continue
   if sh -n "$s" 2>/dev/null || bash -n "$s" 2>/dev/null; then
@@ -87,7 +47,7 @@ do
 done
 
 if command -v bun >/dev/null 2>&1; then
-  for js in commitlint.config.mjs scripts/standard-evidence-check.mjs scripts/standard-evidence.mjs scripts/standard-acceptance.mjs scripts/standard-evidence-check.test.mjs scripts/firstboot-defaults.test.mjs scripts/rebuild-gate.mjs scripts/rebuild-gate.test.mjs; do
+  for js in scripts/firstboot-defaults.test.mjs commitlint.config.mjs scripts/standard-evidence-check.mjs scripts/standard-evidence.mjs scripts/standard-acceptance.mjs scripts/standard-evidence-check.test.mjs scripts/rebuild-gate.mjs scripts/rebuild-gate.test.mjs; do
     if bun build --no-bundle --external '*' --outfile=/dev/null "$js" >/dev/null; then
       pass "JavaScript syntax $js"
     else
@@ -152,7 +112,7 @@ for workflow in .github/workflows/*.yml .github/workflows/*.yaml; do
   fi
 done
 
-if git ls-files | grep -Eq '^(build|artifacts)/'; then
+if git ls-files | grep -Eq '^((build|artifacts|build_dir|staging_dir|bin|dl|logs|feeds|node_modules)/|\.config$|private-key\.pem$)'; then
   fail_one 'generated build/artifact output is tracked'
 else
   pass 'generated build output is not tracked'

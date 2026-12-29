@@ -72,7 +72,7 @@ def main() -> int:
             ).strip()
         )
         files = subprocess.check_output(
-            ["git", "ls-files", "-z"], cwd=root
+            ["git", "ls-files", "-z", "--", "README.md", "README.zh-CN.md", "AGENTS.md"], cwd=root
         ).decode("utf-8").split("\0")
     except (OSError, subprocess.CalledProcessError) as exc:
         print(f"FAIL: not inside a git repository: {exc}", file=sys.stderr)

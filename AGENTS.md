@@ -1,72 +1,87 @@
-# Agent Instructions
+# Agent instructions
 
-## Product
+This repository is a fork of the OpenWrt source tree. Everything outside the
+allowlist below is upstream code from `openwrt/openwrt`, branch `openwrt-25.12`,
+pinned at tag `v25.12.7` (commit `9b2171e9c4934faed2e074f9075c26686b55b505`).
 
-This repository builds and releases reproducible OpenWrt firmware for the Xiaomi AX3000T AN8855 hardware variant.
+## Product boundary
 
-It owns firmware build inputs, downstream AN8855 patches, build/release workflows, generic flashing/recovery guidance, and hardware-specific technical conclusions. Real household/office network topology and runtime device state belong to the private Homelab repository, not here.
+Build only Xiaomi Mi Router AX3000T AN8855 with the single UBI partition.
+The board ID is `xiaomi,mi-router-ax3000t-an8855`. Do not substitute the
+stock dual-UBI or OpenWrt U-Boot profile. The kernel switch driver is upstream.
+The native image recipe enforces the stock loader limit on the FIT, not the UBI.
 
-## Architecture
+## Repository-owned allowlist
 
-- One repository control branch selects the OpenWrt stable release channel (`v25.12.7`).
-- `scripts/build-firmware` is the repository-native build entry point.
-- `scripts/publish-release` publishes locally built firmware as an immutable GitHub Release; automatic Actions firmware builds are retired.
-- `patches/README.md` is the ownership/removal ledger for downstream patches.
-- Build trees and generated outputs live under ignored local state; they are not repository truth.
-- A GitHub Release proves built artifacts, not physical flash acceptance.
+Only these paths are owned by this repository. Everything else is upstream and
+must not be edited without a stated reason:
 
-Global Agent governance comes from Agent Charter. Workstation tooling comes from Workstations. Do not recreate either layer here.
+| Area | Path | Purpose |
+| ---- | ---- | ------- |
+| Board | `target/linux/mediatek/dts/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts`, `target/linux/mediatek/image/filogic.mk`, `target/linux/mediatek/filogic/base-files/etc/board.d/02_network`, `target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh` | Single UBI, FIT limit, DSA ports, MAC and NAND upgrade |
+| Profile | `ax3000t.config`, `package/base-files/files/etc/banner` | Native diffconfig and firmware edition |
+| Validation | `.githooks/`, `.github/`, `package.json`, `bun.lock`, `commitlint.config.mjs`, `*-evidence.json`, `scripts/{check-*,*-check,*.mjs}` | Existing repository gates, not firmware inputs |
+| TurboACC packages | `package/turboacc/` | fullcone NAT helpers, `luci-app-turboacc`, shortcut-fe |
+| Fullcone patches | `package/libs/libnftnl/patches/`, `package/network/utils/nftables/patches/`, `package/network/config/firewall4/patches/`, `package/network/config/firewall/patches/`, `package/network/utils/iptables/patches/` | fullcone NAT support in the upstream packages |
+| Kernel patches | `target/linux/generic/hack-6.12/`, `target/linux/generic/pending-6.12/` | shortcut-fe and fullcone kernel support |
+| Kernel config | `target/linux/generic/config-6.12` | keeps `CONFIG_SHORTCUT_FE` unset in the kernel |
+| First boot | `package/base-files/files/bin/config_generate`, `package/base-files/files/etc/uci-defaults/97-package-mirror`, `.../99-router-services` | first-boot defaults and the new-network marker |
+| Third-party feed | `feeds.conf.default` | pinned `small_package` feed that provides `luci-app-openclash` |
+| Portal | `README.md`, `README.zh-CN.md` | the project portal |
+| CI | `.github/workflows/checks.yml` | patch whitespace and repository-owned shell syntax checks |
+| Release | GitHub Releases | manually publish artifacts from the Owner-driven build of the exact merged source commit |
+| Governance | `AGENTS.md`, `LICENSE` | repository contract and license |
 
-The pinned Rill Standard package and its consumer-native enforcement are recorded in [`standard-evidence.json`](standard-evidence.json); the public delivery evidence and limitations are in [`docs/reference/delivery-metrics.md`](docs/reference/delivery-metrics.md). Repository navigation starts at [`INDEX.md`](INDEX.md).
+Do not add build wrappers, vendoring scripts, config generators or audit
+tooling to this repository. The OpenWrt build system is the build system.
+
+## Patch selection rules
+
+The fullcone patch sets are matched to the pinned upstream package versions.
+When upstream bumps a package, re-select the matching variant before rebuilding:
+
+| Package | Upstream version at `v25.12.7` | Patch set in `patches/` |
+| ------- | ----------------------------- | ------------------------ |
+| `package/libs/libnftnl` | `PKG_VERSION:=1.3.1` | the `1.3.1` rebase; the `1.3.2` rebase does not build against 1.3.1 |
+| `package/network/utils/nftables` | `PKG_VERSION:=1.1.6` | the `1.1.6` rebase |
+| `package/network/config/firewall4` | `PKG_SOURCE_DATE:=2025-03-17` | the `2025-03-17` rebase |
+| `package/network/config/firewall` | `PKG_SOURCE_DATE:=2025-10-03` | upstream patch set, no rebase needed |
+| `package/network/utils/iptables` | `PKG_VERSION:=1.8.10` | upstream patch set, no rebase needed |
+
+`libnftnl` and `nftables` need `PKG_FIXUP:=autoreconf`, so the build host
+requires `autoconf`, `automake` and `libtool`.
 
 ## Working rules
 
-- Inspect the relevant build script, patch ledger, workflows, and current upstream evidence before non-trivial changes.
-- Verify a reported failure before modifying patches or build behavior; prefer the smallest bounded fix with an explicit removal condition.
-- Prefer upstream OpenWrt behavior and mechanisms. Downstream patches exist only for demonstrated gaps.
-- Never put real SSIDs, passwords, PPPoE credentials, Tailscale identities/IPs, private hostnames, local user paths, tokens, keys, or private network inventory in this public repository.
-- Keep real runtime/router state in Homelab. Public documentation may contain only generic configuration patterns and hardware/firmware facts safe for publication.
-- Do not add a generic repository standard, cross-repository canon, custom control plane, second build framework, or mandatory documentation taxonomy.
-- Preserve one control branch and the OpenWrt stable release channel unless a new Architect decision changes that model.
-- Repository mutations use isolated Git task state and durable branch/commit/PR evidence under the global Agent Charter contract.
+- Keep the pinned upstream revision until the Owner changes it. Updating means
+  fetching `upstream/openwrt-25.12`, merging it, then re-checking every patch
+  set in the table above.
+- Start from `ax3000t.config`; keep the expanded `.config` local. Review
+  `./scripts/diffconfig.sh` output before changing the shared profile.
+- Keep generated output out of the repository: `feeds/`, `dl/`, `build_dir/`,
+  `staging_dir/`, `bin/` and `.config` are upstream-ignored.
+- Review provenance and exact revisions before changing external inputs or
+  execution behaviour.
+- Preserve upstream and inherited OpenWrt license notices. The repository's
+  GPL-2.0-only license applies to repository-owned material only and does not
+  relicense third-party components.
+- Do not claim reproducibility beyond the pinned upstream revision and the
+  pinned feed revisions.
 
 ## Validation
 
-Install the pinned repository governance tools, then run the repository-native validation:
+Use [README.md](README.md) for the native build and recovery sequence. Use
+fresh pinned feeds, never overlay old working copies or edit generated files.
+Keep personal configuration, credentials, signing keys and artifacts private.
+Do not enable a setup AP or substitute eth0 for the DSA bridge. Verify the
+actual FIT size, DTB, upgrade metadata, manifest and checksums before release.
+Record device tests separately. Do not publish, flash or change existing tags
+as part of building. Update the edition in `package.json` and the login banner
+together without changing the upstream package version.
 
-```sh
-bun install --frozen-lockfile
-./scripts/repository-check
-```
-
-`bun install --frozen-lockfile` installs dependencies from the checked-in `bun.lock` with Bun 1.5.0; firmware builds use no JavaScript dependencies.
-
-It covers required files, shell syntax, SHA-pinned external Actions, tracked
-build output, formatting (`scripts/check-format`) and relative Markdown links
-(`scripts/check-links`). Commits follow Conventional Commits with non-empty
-`Why:` and `How:` sections; enable the native hook with
-`git config core.hooksPath .githooks`, and CI enforces the same policy.
-
-For rebuild changes, run the rebuild structure gate against a committed candidate
-(the gate compares Git trees, not uncommitted working files):
-
-```sh
-bun run scripts/rebuild-gate.mjs
-```
-
-Run the standard evidence tests with `bun run test:standard`; then run
-`./scripts/repository-check` and the appropriate draft/acceptance evidence gate.
-
-For build-affecting changes, also prove the stable preparation path:
-
-```sh
-./scripts/build-firmware --channel stable --prepare-only
-```
-
-Preparation requires network access to fetch the pinned upstream feeds and the
-TurboACC setup source. Run `./scripts/build-firmware --channel stable --prepare-only`
-for build-affecting changes; full firmware builds remain separate evidence.
-
-Full firmware builds are expensive. Run them detached (background or another durable execution surface) rather than blocking an interactive session, and report the resulting artifacts, checksums, and build manifests as evidence.
-
-Do not claim a firmware release is physically accepted until the applicable real-device flash/recovery checks have been performed.
+Run `bun install --frozen-lockfile --ignore-scripts`, `bun run test:standard`,
+`./scripts/repository-check` and `bun run scripts/rebuild-gate.mjs` on the
+committed candidate. Bind review and delivery evidence to the exact candidate;
+never reuse a previous build as proof of a new one. Use a branch and PR with
+Summary and Validation sections. Conventional commits require nonempty `Why:`
+and `How:` sections. Keep the English portal and its Chinese mirror aligned.

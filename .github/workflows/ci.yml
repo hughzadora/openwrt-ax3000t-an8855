@@ -1,14 +1,5 @@
 name: CI
 
-# One control branch (`main`) selects the OpenWrt stable release channel;
-# there are no parallel long-lived repository branches.
-#
-# Firmware compilation does not run here. Automatic Actions firmware builds
-# are retired: the debug cycle was too long for the maintainer's workflow.
-# Firmware is built locally with `scripts/build-firmware` and published with
-# `scripts/publish-release`. CI keeps only the cheap project-native gates,
-# which finish in seconds on every PR and push.
-
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
@@ -35,22 +26,6 @@ jobs:
           bun-version: 1.5.0
       - name: Project-native validation
         run: ./scripts/repository-check
-      - name: Patch ledger consistency
-        run: |
-          set -eu
-          [ -f patches/README.md ]
-          [ -f patches/common/mt7981b-xiaomi-mi-router-ax3000t-an8855.dts ]
-          [ -f patches/stable/0001-add-an8855-target.patch ]
-          [ -f patches/VERIFIED_COMMIT ]
-      - name: Entrypoint contract
-        run: ./scripts/build-firmware --help | grep -q -- '--prepare-only'
-      - name: Retired channel rejected
-        run: |
-          if ./scripts/build-firmware --channel main --prepare-only >/dev/null 2>&1; then
-            echo "retired mainline snapshot channel was accepted" >&2
-            exit 1
-          fi
-
   commit-policy:
     name: Commit policy
     runs-on: ubuntu-latest

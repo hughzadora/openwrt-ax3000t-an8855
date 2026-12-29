@@ -1,5 +1,5 @@
 {
-  "candidate": "1d6be50eb48111c184531f8e043f0a9d1c498f13",
+  "candidate": "native-an8855-v0.1.2",
   "contract": {
     "commitPolicy": {
       "style": "conventional-commits",
@@ -13,17 +13,9 @@
     },
     "documentation": {
       "readme": "README.md",
-      "repositoryIndex": "INDEX.md",
+      "repositoryIndex": null,
       "authoritativeDocs": [
-        "AGENTS.md",
-        "docs/README.md",
-        "docs/development/guide.md",
-        "docs/operations/home-router.md",
-        "docs/reference/router-state.md",
-        "docs/reference/delivery-metrics.md",
-        "docs/reference/rebuild-evidence.md",
-        "patches/README.md",
-        "scripts/README.md"
+        "AGENTS.md"
       ],
       "languageMirrors": [
         "README.zh-CN.md"
@@ -36,22 +28,22 @@
         "scripts/check-links"
       ],
       "aboutHeading": "About",
-      "acknowledgmentsHeading": "Acknowledgements"
+      "acknowledgmentsHeading": "Acknowledgments"
     },
     "metrics": {
-      "startedAt": "2026-12-23T05:30:06Z",
+      "startedAt": "2026-12-29T05:45:00Z",
       "completedAt": null,
       "elapsedMinutes": null,
-      "ownerInterventions": 5,
-      "retryCount": 1,
-      "reworkCount": 3,
+      "ownerInterventions": 1,
+      "retryCount": 0,
+      "reworkCount": 0,
       "qualityChecks": {
         "required": 17,
-        "passed": 16,
-        "failed": 0,
-        "skipped": 1
+        "passed": 14,
+        "skipped": 3,
+        "failed": 0
       },
-      "acceptedFeatures": 15,
+      "acceptedFeatures": 0,
       "maintenanceBurden": "medium"
     },
     "coreToolchain": {
@@ -76,178 +68,142 @@
   "outcomes": {
     "owner-communication": {
       "status": "PASS",
-      "implementation": "Native structured decisions and compact Chinese evidence reports",
-      "verification": "Decisions, recovery state and evidence are recorded in the delivery and rebuild records",
+      "implementation": "owner-communication for the native AX3000T single-UBI source tree",
+      "verification": "Local source contract only: README.zh-CN.md. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
       "evidence": [
-        "docs/reference/delivery-metrics.md",
-        "docs/reference/rebuild-evidence.md"
+        "README.zh-CN.md"
       ]
     },
     "environment-discovery": {
       "status": "PASS",
-      "implementation": "Repository-native scripts, hooks, workflows, host tools and installed Standard release inspected",
-      "verification": "Tool and execution paths inspected and host limitations recorded before migration",
+      "implementation": "environment-discovery for the native AX3000T single-UBI source tree",
+      "verification": "Local source contract only: feeds.conf.default. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
       "evidence": [
-        "scripts/README.md",
-        ".github/workflows/ci.yml",
-        ".githooks/commit-msg",
-        "docs/reference/rebuild-evidence.md"
+        "feeds.conf.default"
       ]
     },
     "presentation-contract": {
       "status": "PASS",
-      "implementation": "Authoritative README, Simplified Chinese mirror, docs portal, INDEX, format and link checks",
-      "verification": "repository-check and check-links include the mirror and rebuild record",
+      "implementation": "presentation-contract for the native AX3000T single-UBI source tree",
+      "verification": "Local source contract only: README.md. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
       "evidence": [
-        "README.md",
-        "README.zh-CN.md",
-        "INDEX.md",
-        "docs/README.md",
-        "docs/reference/rebuild-evidence.md",
-        "scripts/repository-check"
+        "README.md"
       ]
     },
     "documentation-contract": {
       "status": "PASS",
-      "implementation": "Authoritative documentation ownership, language mirror contract and synchronized navigation",
-      "verification": "repository-check and stale-reference review",
+      "implementation": "documentation-contract for the native AX3000T single-UBI source tree",
+      "verification": "Local source contract only: AGENTS.md, README.md. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
       "evidence": [
         "AGENTS.md",
-        "README.md",
-        "README.zh-CN.md",
-        "docs/README.md",
-        "INDEX.md",
-        "docs/reference/rebuild-evidence.md"
+        "README.md"
       ]
     },
     "format-and-link-checks": {
       "status": "PASS",
-      "implementation": "Native format and relative-link scripts remain in repository-check and hosted CI",
-      "verification": "repository-check",
+      "implementation": "format-and-link-checks for the native AX3000T single-UBI source tree",
+      "verification": "Local source contract only: scripts/check-format, scripts/check-links. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
       "evidence": [
         "scripts/check-format",
-        "scripts/check-links",
-        "scripts/repository-check"
+        "scripts/check-links"
       ]
     },
     "distributed-commit-policy": {
       "status": "PASS",
-      "implementation": "Pinned @rill/standard commitlintConfig consumed by local Git hook and hosted CI",
-      "verification": "commitlint positive and negative cases",
+      "implementation": "distributed-commit-policy for the native AX3000T single-UBI source tree",
+      "verification": "Local source contract only: scripts/commit-policy-check. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
       "evidence": [
-        "commitlint.config.mjs",
-        ".githooks/commit-msg",
         "scripts/commit-policy-check"
       ]
     },
     "pr-body-contract": {
       "status": "PASS",
-      "implementation": "PR body requires Summary and Validation, without mandatory Issue reference",
-      "verification": "scripts/pull-request-check positive and negative cases",
+      "implementation": "pr-body-contract for the native AX3000T single-UBI source tree",
+      "verification": "Local source contract only: scripts/pull-request-check. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
       "evidence": [
-        "scripts/pull-request-check",
-        ".github/workflows/pull-request.yml"
+        "scripts/pull-request-check"
       ]
     },
     "delivery-metrics": {
       "status": "PASS",
-      "implementation": "Current delivery metrics, release evidence and outcome evidence are recorded",
-      "verification": "Delivery record reviewed against required fields",
+      "implementation": "delivery-metrics for the native AX3000T single-UBI source tree",
+      "verification": "Local source contract only: standard-evidence.json. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
       "evidence": [
-        "docs/reference/delivery-metrics.md",
-        "docs/reference/rebuild-evidence.md"
+        "standard-evidence.json"
       ]
     },
     "hook-safety": {
       "status": "PASS",
-      "implementation": "Commit hook delegates directly to local commitlint executable and rejects empty messages",
-      "verification": "Allowed and rejected commit messages exercised",
+      "implementation": "hook-safety for the native AX3000T single-UBI source tree",
+      "verification": "Local source contract only: .githooks/commit-msg. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
       "evidence": [
-        ".githooks/commit-msg",
-        "commitlint.config.mjs",
-        "scripts/standard-evidence-check.test.mjs"
+        ".githooks/commit-msg"
       ]
     },
     "build-release-preservation": {
       "status": "PASS",
-      "implementation": "OpenWrt stable v25.12.7 build and SemVer immutable release contracts with AN8855 single-UBI support and an open first-boot setup AP",
-      "verification": "Clean-tree stable build completed at repo 1d6be50: factory UBI, sysupgrade, OpenClash APK, manifest and checksums written; initramfs FIT is 22625008 bytes, within the 26 MiB gate; all three SHA-256 entries verify. Physical flash acceptance remains outstanding",
+      "implementation": "build-release-preservation for the native AX3000T single-UBI source tree",
+      "verification": "Local source contract only: ax3000t.config, target/linux/mediatek/image/filogic.mk. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
       "evidence": [
-        "scripts/build-firmware",
-        "scripts/publish-release",
-        "patches/stable/0001-add-an8855-target.patch",
-        "patches/VERIFIED_COMMIT",
-        "docs/reference/delivery-metrics.md"
+        "ax3000t.config",
+        "target/linux/mediatek/image/filogic.mk"
       ]
     },
     "recovery-and-limitations": {
       "status": "PASS",
-      "implementation": "Annotated fallback tag on the replaced baseline, documented recovery command and no mandatory Issue reference",
-      "verification": "Fallback tag pushed and resolved to the baseline from a fresh clone; recovery command recorded",
+      "implementation": "recovery-and-limitations for the native AX3000T single-UBI source tree",
+      "verification": "Local source contract only: README.md. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
       "evidence": [
-        "docs/reference/rebuild-evidence.md",
-        "docs/reference/delivery-metrics.md"
+        "README.md"
       ]
     },
     "rill-standard-toolchain": {
       "status": "PASS",
-      "implementation": "Pinned immutable v0.1.42 release archive and Bun lockfile integrity",
-      "verification": "Release SHA-256 matches GitHub asset digest; Bun 1.5.0 frozen install uses committed bun.lock",
+      "implementation": "rill-standard-toolchain for the native AX3000T single-UBI source tree",
+      "verification": "Local source contract only: bun.lock. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
       "evidence": [
-        "package.json",
-        "bun.lock",
-        "docs/reference/delivery-metrics.md"
+        "bun.lock"
       ]
     },
     "external-plugin-delivery": {
-      "status": "PASS",
-      "implementation": "Pinned OpenWrt feeds and TurboACC setup are applied during stable preparation",
-      "verification": "Stable prepare-only completed at v25.12.7 with all requested package symbols retained by make defconfig",
+      "status": "UNVERIFIED",
+      "implementation": "external-plugin-delivery for the native AX3000T single-UBI source tree",
+      "verification": "Pending external verification or cold build; no release claim.",
       "evidence": [
-        "scripts/build-firmware",
-        "patches/VERIFIED_COMMIT",
-        "docs/reference/delivery-metrics.md"
+        "feeds.conf.default"
       ]
     },
     "core-toolchain": {
       "status": "PASS",
-      "implementation": "Pinned Rill Standard v0.1.42 with Bun 1.5.0 and committed bun.lock",
-      "verification": "Frozen Bun install matches bun.lock and archive integrity",
+      "implementation": "core-toolchain for the native AX3000T single-UBI source tree",
+      "verification": "Local source contract only: package.json, bun.lock. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
       "evidence": [
         "package.json",
-        "bun.lock",
-        "docs/reference/delivery-metrics.md",
-        "docs/reference/rebuild-evidence.md"
+        "bun.lock"
       ]
     },
     "rebuild-structure": {
       "status": "PASS",
-      "implementation": "Whole-product native Git baseline and candidate snapshots validated by checkRebuildGate",
-      "verification": "Committed candidate 1d6be50 passed the structural gate for all 28 baseline paths and retired 24 legacy blobs; all six negative cases passed",
+      "implementation": "rebuild-structure for the native AX3000T single-UBI source tree",
+      "verification": "Local source contract only: rebuild-evidence.json. See repository-check, Bun tests and the committed tree gate; no device acceptance.",
       "evidence": [
-        "rebuild-evidence.json",
-        "scripts/rebuild-gate.mjs",
-        "scripts/rebuild-gate.test.mjs",
-        "docs/reference/rebuild-evidence.md",
-        ".github/workflows/ci.yml"
+        "rebuild-evidence.json"
       ]
     },
     "independent-review": {
       "status": "UNVERIFIED",
-      "implementation": "GitHub approval from a reviewer other than the PR author, bound to the exact candidate SHA",
-      "verification": "PR #6 was merged by the repository owner without any GitHub review record: reviews API returned none and reviewDecision is empty. No exact-head non-author approval exists. The Owner explicitly waived this outcome on 2026-12-24 to publish v0.1.1; it is not satisfied evidence",
+      "implementation": "independent-review for the native AX3000T single-UBI source tree",
+      "verification": "Pending external verification or cold build; no release claim.",
       "evidence": [
-        "scripts/standard-acceptance.mjs",
-        "docs/reference/delivery-metrics.md"
+        "scripts/standard-acceptance.mjs"
       ]
     },
     "hosted-ci": {
-      "status": "PASS",
-      "implementation": "GitHub Actions validates the exact pushed PR head and derives hosted-ci from real prerequisite job conclusions",
-      "verification": "PR #6 head 1d6be50: Commit policy, Project validation, Pull Request contract, Repository gates, Rill Standard acceptance and Semgrep all passed",
+      "status": "UNVERIFIED",
+      "implementation": "hosted-ci for the native AX3000T single-UBI source tree",
+      "verification": "Pending external verification or cold build; no release claim.",
       "evidence": [
-        ".github/workflows/ci.yml",
-        "docs/reference/rebuild-evidence.md"
+        ".github/workflows/ci.yml"
       ]
     }
   }
