@@ -13,6 +13,9 @@ include $(INCLUDE_DIR)/feeds.mk
 
 PKG_NAME:=base-files
 PKG_FLAGS:=nonshared
+
+# Semantic Versioning 2.0.0 firmware edition
+PROJECT_VERSION:=0.1.3
 PKG_RELEASE:=$(COMMITCOUNT)
 
 PKG_FILE_DEPENDS:=$(PLATFORM_DIR)/ $(GENERIC_PLATFORM_DIR)/base-files/
@@ -185,6 +188,7 @@ define Package/base-files/install
 	)
 
 	$(VERSION_SED_SCRIPT) \
+		-e 's,@PROJECT_VERSION@,$(PROJECT_VERSION),g' \
 		$(1)/etc/banner \
 		$(1)/etc/device_info \
 		$(1)/etc/openwrt_release \

@@ -17,7 +17,8 @@ Project-specific firmware inputs are:
 - TurboACC packages under `package/turboacc/`.
 - Full-cone package patches under the relevant `package/*/patches/` paths and kernel support under `target/linux/generic/`.
 - First-boot defaults under `package/base-files/files/etc/uci-defaults/` and the firmware edition banner.
-- Project portal, repository checks and workflows listed in this file.
+
+The portal, developer tools and workflows are not firmware inputs. Keep editor and devcontainer preferences local. Preserve `version` (revision fallback for source archives), `version.date` (source epoch), `COPYING` and `LICENSES/` from upstream.
 
 See the [README source map](README.md#source-map) for the board-specific entry points.
 
@@ -25,7 +26,11 @@ See the [README source map](README.md#source-map) for the board-specific entry p
 
 Use the native OpenWrt build system. Start from `ax3000t.config`; keep the expanded `.config`, feeds, downloads, build directories, staging output, `bin/` and logs local and ignored. Use fresh feeds at the pinned revisions. Do not copy old feed working trees into a build or edit generated files. Keep upstream pinned at v25.12.7 until the Owner changes that decision; an upstream update must merge the selected upstream branch and re-check affected package patches and device behavior. Do not add build wrappers, vendoring scripts, configuration generators or audit tooling. For DSA networking, keep the board switch ports on the expected bridge and do not substitute `eth0` for the bridge interface.
 
-Release only artifacts built and verified from the exact merged source commit. Record the source commit, profile and feed revisions, then verify the device tree, image metadata, FIT size, manifest and SHA-256 sums against that build. Do not reuse an earlier build as evidence for a later merge. OpenWrt 25.12 packages use APK format; do not rename APK files to IPK. Build output and an immutable GitHub Release do not establish physical device acceptance. Record installed-device evidence separately. Never publish credentials, private network details or local configuration.
+Release only Owner-driven artifacts built and verified from the exact merged source commit. Record the source commit, profile and feed revisions, then verify the device tree, image metadata, FIT size, manifest and SHA-256 sums against that build. Do not reuse an earlier build as evidence for a later merge. OpenWrt 25.12 packages use APK format; do not rename APK files to IPK. Build output and an immutable GitHub Release do not establish physical device acceptance. Record installed-device evidence separately. Never publish credentials, private network details or local configuration.
+
+## Edition policy
+
+Follow [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) for the project edition, not the upstream revision, package feeds or hardware revision. The compatibility contract covers the board ID, partition layout and upgrade path. During initial development increment PATCH for compatible fixes and maintenance, MINOR for features or breaks (reset PATCH and document migration). At and after 1.0.0 use MAJOR for incompatible changes, MINOR for compatible features and PATCH for compatible fixes. Never replace a released tag or its artifacts. Use `v` only as a display or Git tag prefix.
 
 ## Repository checks
 
