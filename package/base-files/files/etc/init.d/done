@@ -4,6 +4,7 @@
 START=95
 boot() {
 	mount_root done
+	( . /usr/lib/os-release && logger -t firmware "$OPENWRT_RELEASE" )
 	rm -f /sysupgrade.tgz && sync
 	rm -f /tmp/sysupgrade.tar && sync
 

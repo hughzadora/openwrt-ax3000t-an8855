@@ -35,6 +35,7 @@ git-src
 .cproject
 .ccache
 .vscode*
+/.devcontainer/
 
 /node_modules/
 /.claude/
